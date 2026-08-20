@@ -18,6 +18,11 @@ import {
   Script,
   Document,
 } from "./syntax/index.js"
+import {
+  registerExtension,
+  registerExtensions,
+  unregisterExtension,
+} from "./syntax/extension-loader.js"
 import * as scratch2 from "./scratch2/index.js"
 import * as scratch3 from "./scratch3/index.js"
 
@@ -143,6 +148,10 @@ export default function (window) {
   return {
     allLanguages: allLanguages, // read-only
     loadLanguages: loadLanguages,
+
+    registerExtension: registerExtension,
+    registerExtensions: registerExtensions,
+    unregisterExtension: unregisterExtension,
 
     stringify: function (doc) {
       return doc.stringify()

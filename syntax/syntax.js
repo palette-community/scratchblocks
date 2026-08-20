@@ -81,6 +81,9 @@ function paintBlock(info, children, languages) {
         info.id = type.id
       }
       info.hasLoopArrow = type.hasLoopArrow
+      if (type.loopIcon) {
+        info.loopIcon = type.loopIcon
+      }
 
       // ellipsis block
       if (type.spec === ". . .") {
@@ -164,7 +167,7 @@ function paintBlock(info, children, languages) {
 
   // loop arrows
   if (info.hasLoopArrow) {
-    children.push(new Icon("loopArrow"))
+    children.push(new Icon(info.loopIcon || "loopArrow"))
   }
 
   const block = new Block(info, children)
@@ -310,7 +313,7 @@ function parseLines(code, languages) {
         case "@": {
           next()
           let name = ""
-          while (tok && /[a-zA-Z]/.test(tok)) {
+          while (tok && /[a-zA-Z0-9_-]/.test(tok)) {
             name += tok
             next()
           }

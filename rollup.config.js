@@ -1,5 +1,6 @@
 import babel from "@rollup/plugin-babel"
 import json from "@rollup/plugin-json"
+import resolve from "@rollup/plugin-node-resolve"
 import pkg from "./package.json" with { type: "json" }
 import serve from "rollup-plugin-serve"
 import license from "rollup-plugin-license"
@@ -52,6 +53,27 @@ const commonPostBabelOperations = isModule => [
   }),
 ]
 
+// Browser bundles must never pull in Node built-ins. scratch-sandbox only
+// imports node:* modules on the Node vm path (guarded by runtime checks),
+// which never executes in the browser — so we stub them with no-op exports
+// so the sandbox bundle still compiles.
+const nodeBuiltinStub = {
+  name: "stub-node-builtins",
+  resolveId(id) {
+    if (id.startsWith("node:")) {
+      return `\0node-builtin:${id.slice(5)}`
+    }
+  },
+  load(id) {
+    if (id.startsWith("\0node-builtin:")) {
+      return `export default {};
+export const existsSync = () => false;
+export const readFileSync = () => { throw new Error('readFileSync unavailable in browser'); };
+export const createHash = async () => ({ update: () => {}, digest: async () => '' });`
+    }
+  },
+}
+
 export default [
   {
     input: "browser.js",
@@ -89,6 +111,21 @@ export default [
           port: 8000,
         }),
     ],
+  },
+  {
+    // scratch-sandbox browser bundle (pure-frontend extension parsing)
+    input: "browser-sandbox.js",
+    output: {
+      exports: "named",
+      file: "build/scratch-sandbox.js",
+      format: "iife",
+      name: "scratchSandbox",
+      sourcemap: env.prod,
+      // base.js dynamically imports node:crypto (never executed in browser);
+      // inline it so the IIFE bundle stays a single file.
+      inlineDynamicImports: true,
+    },
+    plugins: [resolve({ browser: true }), nodeBuiltinStub],
   },
   {
     input: "locales-src/translations.js",

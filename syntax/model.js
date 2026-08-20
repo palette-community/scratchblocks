@@ -88,6 +88,7 @@ export class Icon {
       addInput: true,
       delInput: true,
       list: true,
+      ...Icon.extraIcons,
     }
   }
 
@@ -99,6 +100,9 @@ export class Icon {
     return unicodeIcons[`@${this.name}`] || ""
   }
 }
+
+// Extra icons registered at runtime (e.g. extension image arguments).
+Icon.extraIcons = {}
 
 export class Input {
   constructor(shape, value, menu) {

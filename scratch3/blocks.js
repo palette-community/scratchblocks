@@ -120,8 +120,47 @@ export class IconView {
       makeymakeyBlock: { width: 40, height: 40 },
       gdxforBlock: { width: 40, height: 40 },
       boostBlock: { width: 40, height: 40 },
+      ...IconView.dynamicIcons,
     }
   }
+}
+
+// Icon sizes and SVG definitions registered at runtime, e.g. by
+// syntax/extension-loader.js for dynamically loaded extensions. The SVG
+// elements are created at render time, so registration needs no DOM.
+IconView.dynamicIcons = {}
+const extensionIconDefs = new Map()
+
+export function registerExtensionIcon(
+  name,
+  { width, height, dataURI, alt, flipRTL } = {},
+) {
+  IconView.dynamicIcons[name] = { width, height, alt }
+  if (dataURI) {
+    extensionIconDefs.set(name, { dataURI, width, height, flipRTL })
+  }
+}
+
+export function unregisterExtensionIcon(name) {
+  delete IconView.dynamicIcons[name]
+  extensionIconDefs.delete(name)
+}
+
+export function makeExtensionIconDefs() {
+  const defs = []
+  for (const [name, { dataURI, width, height, flipRTL }] of extensionIconDefs) {
+    const props = {
+      id: `sb3-${name}`,
+      width: `${width}px`,
+      height: `${height}px`,
+      href: dataURI,
+    }
+    if (flipRTL) {
+      props.transform = "scale(-1, 1)"
+    }
+    defs.push(SVG.el("image", props))
+  }
+  return defs
 }
 
 export class LineView {
@@ -840,6 +879,7 @@ class DocumentView {
       this.iconStyle === "high-contrast"
         ? makeHighContrastIcons()
         : makeOriginalIcons()
+    icons.push(...makeExtensionIconDefs())
     svg.appendChild((this.defs = SVG.withChildren(SVG.el("defs"), icons)))
 
     svg.appendChild(

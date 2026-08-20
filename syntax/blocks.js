@@ -20,6 +20,7 @@ const overrideCategories = [
   ...Object.keys(extensions),
   ...Object.keys(aliasExtensions),
 ]
+export { overrideCategories }
 
 export const aliasCategories = Object.assign(Object.create(null), {
   gray: "grey",
@@ -45,7 +46,7 @@ import scratchCommands from "./commands.js"
 const inputNumberPat = /%([0-9]+)/
 export const inputPat = /(%[a-zA-Z0-9](?:\.[a-zA-Z0-9]+)?)/
 const inputPatGlobal = new RegExp(inputPat.source, "g")
-export const iconPat = /(@[a-zA-Z]+)/
+export const iconPat = /(@[a-zA-Z0-9_-]+)/
 const splitPat = new RegExp(`${inputPat.source}|${iconPat.source}| +`, "g")
 
 export const hexColorPat = /^#(?:[0-9a-fA-F]{3}){1,2}?$/
@@ -139,7 +140,7 @@ function loadLanguage(code, language) {
 
     // fallback image replacement, for languages without aliases
     const m = iconPat.exec(block.spec)
-    if (m) {
+    if (m && unicodeIcons[m[0]]) {
       const image = m[0]
       const hash = nativeHash.replace(hashSpec(image), unicodeIcons[image])
       if (!blocksByHash[hash]) {
@@ -193,7 +194,86 @@ function loadLanguage(code, language) {
   allLanguages[code] = language
 }
 export function loadLanguages(languages) {
-  Object.keys(languages).forEach(code => loadLanguage(code, languages[code]))
+  Object.keys(languages).forEach(code => {
+    const language = languages[code]
+    // Extensions registered before this language was loaded get indexed here,
+    // exactly as loadLanguage() would have indexed them had they existed.
+    for (const blockId in pendingExtensionCommands) {
+      language.commands[blockId] = pendingExtensionCommands[blockId].spec
+    }
+    for (const [blockId, alias] of pendingExtensionAliases) {
+      language.aliases[alias] = blockId
+    }
+    loadLanguage(code, language)
+  })
+}
+
+// Block definitions registered after initial language load. Each entry is a
+// command added natively: blocksById[id] so later loadLanguage() calls index
+// it, plus commands/blocksByHash on languages that are already loaded.
+const pendingExtensionCommands = {}
+const pendingExtensionAliases = []
+
+export function registerBlock(blockId, info, spec) {
+  blocksById[blockId] = info
+  pendingExtensionCommands[blockId] = { spec }
+  for (const code in allLanguages) {
+    const language = allLanguages[code]
+    language.commands[blockId] = spec
+    const nativeHash = hashSpec(spec)
+    if (!language.blocksByHash[nativeHash]) {
+      language.blocksByHash[nativeHash] = []
+    }
+    language.blocksByHash[nativeHash].push(info)
+  }
+}
+
+// Register a plain-text alias for a block, exactly as language.aliases are
+// indexed by loadLanguage(). Used so blocks with IMAGE arguments also match
+// the natural text without an explicit @icon token.
+export function registerBlockAlias(blockId, alias) {
+  pendingExtensionAliases.push([blockId, alias])
+  const block = blocksById[blockId]
+  for (const code in allLanguages) {
+    const language = allLanguages[code]
+    language.aliases[alias] = blockId
+    const aliasHash = hashSpec(alias)
+    if (!language.blocksByHash[aliasHash]) {
+      language.blocksByHash[aliasHash] = []
+    }
+    language.blocksByHash[aliasHash].push(block)
+  }
+}
+
+export function unregisterBlock(blockId) {
+  const spec = pendingExtensionCommands[blockId]
+  if (!spec) {
+    return
+  }
+  delete pendingExtensionCommands[blockId]
+  delete blocksById[blockId]
+  for (let i = pendingExtensionAliases.length - 1; i >= 0; i--) {
+    if (pendingExtensionAliases[i][0] === blockId) {
+      pendingExtensionAliases.splice(i, 1)
+    }
+  }
+  for (const code in allLanguages) {
+    const language = allLanguages[code]
+    delete language.commands[blockId]
+    for (const alias in language.aliases) {
+      if (language.aliases[alias] === blockId) {
+        delete language.aliases[alias]
+      }
+    }
+    for (const hash in language.blocksByHash) {
+      language.blocksByHash[hash] = language.blocksByHash[hash].filter(
+        b => b.id !== blockId,
+      )
+      if (language.blocksByHash[hash].length === 0) {
+        delete language.blocksByHash[hash]
+      }
+    }
+  }
 }
 
 export const english = {

@@ -14,3 +14,9 @@ export {
 export { allLanguages, loadLanguages } from "./blocks.js"
 
 export { extensions, movedExtensions, aliasExtensions } from "./extensions.js"
+
+export {
+  registerExtension,
+  registerExtensions,
+  unregisterExtension,
+} from "./extension-loader.js"

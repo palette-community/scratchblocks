@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>extension e2e</title>
+<script src="build/scratchblocks.min.js"></script>
+<script src="build/scratch-sandbox.js"></script>
+<script src="build/translations-all.js"></script>
+</head>
+<body>
+<pre id="out"></pre>
+<script>
+  const out = []
+  const log = (...args) => {
+    out.push(args.map(a => String(a)).join(" "))
+    document.getElementById("out").textContent = out.join("\n")
+  }
+
+  const source = `(function (Scratch) {
+    class Synthwave {
+      getInfo() {
+        return {
+          id: "synthwave",
+          name: "Synthwave",
+          color1: "#7c4dff",
+          blockIconURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="violet"/></svg>'),
+          blocks: [
+            { opcode: "emp", blockType: Scratch.BlockType.COMMAND, text: "EMP overload", arguments: {} },
+            { opcode: "paint", blockType: Scratch.BlockType.COMMAND, text: "paint [C] on the wall", arguments: { C: { type: Scratch.ArgumentType.COLOR } } },
+            { opcode: "skyline", blockType: Scratch.BlockType.REPORTER, text: "skyline [I] height", arguments: { I: { type: Scratch.ArgumentType.IMAGE, dataURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="cyan"/></svg>') } } },
+            { opcode: "repeatWave", blockType: Scratch.BlockType.LOOP, text: "repeat wave", arguments: {}, branchIconURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 12h20" stroke="red"/></svg>') },
+            { opcode: "flip", blockType: Scratch.BlockType.BOOLEAN, text: "flipped?", arguments: {} },
+            { opcode: "whenGlitch", blockType: Scratch.BlockType.HAT, text: "when glitch occurs", arguments: {} },
+          ]
+        }
+      }
+    }
+    Scratch.extensions.register(new Synthwave());
+  })(Scratch)`
+
+  async function main() {
+    try {
+      const result = await scratchSandbox.loadExtension(source, { url: "https://example.test/synthwave.js" })
+      log("ok:", result.ok, "ext:", result.extensionId)
+
+      const code = `
+when glitch occurs :: hat
+EMP overload :: stack
+paint [#ff00ff] on the wall :: stack
+skyline :: reporter
+flipped? :: boolean
+repeat wave :: c-block
+    EMP overload :: stack
+end
+`
+      const doc = scratchblocks.parse(code, { languages: ["en"] })
+      const svg = scratchblocks.render(doc, { style: "scratch3" })
+      const html = svg.outerHTML || new XMLSerializer().serializeToString(svg)
+      log("render length:", html.length)
+      log("svg has ext icon def:", html.includes("sb3-synthwaveBlock"))
+      log("svg has image def:", html.includes("sb3-extImg_synthwave_skyline_0"))
+      log("svg has branch def:", html.includes("sb3-extBranch_synthwave_repeatWave"))
+      log("svg has extension class:", html.includes("sb3-extension"))
+      const text = document.getElementById("out").textContent
+      document.body.innerHTML = "<pre id=out></pre>" + html
+      document.getElementById("out").textContent = text
+    } catch (e) {
+      log("ERROR:", e && e.stack ? e.stack : e)
+    }
+  }
+  main()
+</script>
+</body>
+</html>
