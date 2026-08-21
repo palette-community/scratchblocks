@@ -311,18 +311,13 @@ export class InputView {
       result.appendChild(label)
     }
     if (this.hasArrow) {
-      result.appendChild(
-        SVG.move(
-          w - 24,
-          12.8505114083, // (12 - ((12 / 12.71) * 8.79)) / 2 + 11
-          SVG.symbol(
-            iconStyle === "high-contrast"
-              ? "#sb3-dropdownArrow-high-contrast"
-              : "#sb3-dropdownArrow",
-            {},
-          ),
-        ),
+      const arrow = SVG.symbol(
+        iconStyle === "high-contrast"
+          ? "#sb3-dropdownArrow-high-contrast"
+          : "#sb3-dropdownArrow",
       )
+      SVG.setProps(arrow, { fill: "#fff" })
+      result.appendChild(SVG.move(w - 24, 12.8505114083, arrow))
     }
     return result
   }
