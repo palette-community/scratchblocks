@@ -11,7 +11,7 @@ export {
   Document,
 } from "./model.js"
 
-export { allLanguages, loadLanguages } from "./blocks.js"
+export { allLanguages, loadLanguages, registerExtensionMenus, unregisterExtensionMenus } from "./blocks.js"
 
 export { extensions, movedExtensions, aliasExtensions } from "./extensions.js"
 

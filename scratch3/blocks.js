@@ -9,6 +9,8 @@ import {
   Document,
   extensions,
   aliasExtensions,
+  registerExtensionMenus as _registerExtensionMenus,
+  unregisterExtensionMenus as _unregisterExtensionMenus,
 } from "../syntax/index.js"
 
 import SVG from "./draw.js"
@@ -21,6 +23,25 @@ const {
   makeHighContrastIcons,
   iconName,
 } = style
+
+// Per-extension color overrides keyed by extension ID.
+const extensionColors = {}
+
+export function setExtensionColor(id, color) {
+  extensionColors[id] = color
+}
+
+export function clearExtensionColor(id) {
+  delete extensionColors[id]
+}
+
+export function registerExtensionMenus(extId, menus) {
+  _registerExtensionMenus(extId, menus)
+}
+
+export function unregisterExtensionMenus(extId) {
+  _unregisterExtensionMenus(extId)
+}
 
 export class LabelView {
   constructor(label) {
@@ -334,6 +355,9 @@ class BlockView {
       this.children.unshift(
         new IconView({ name: this.info.category + "Block" }),
       )
+      if (!this.info.color && extensionColors[this.info.category]) {
+        this.info.color = extensionColors[this.info.category]
+      }
       this.info.category = "extension"
     }
 

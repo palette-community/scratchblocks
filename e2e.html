@@ -16,51 +16,103 @@
     document.getElementById("out").textContent = out.join("\n")
   }
 
-  const source = `(function (Scratch) {
-    class Synthwave {
-      getInfo() {
-        return {
-          id: "synthwave",
-          name: "Synthwave",
-          color1: "#7c4dff",
-          blockIconURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="violet"/></svg>'),
-          blocks: [
-            { opcode: "emp", blockType: Scratch.BlockType.COMMAND, text: "EMP overload", arguments: {} },
-            { opcode: "paint", blockType: Scratch.BlockType.COMMAND, text: "paint [C] on the wall", arguments: { C: { type: Scratch.ArgumentType.COLOR } } },
-            { opcode: "skyline", blockType: Scratch.BlockType.REPORTER, text: "skyline [I] height", arguments: { I: { type: Scratch.ArgumentType.IMAGE, dataURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><rect width="40" height="40" fill="cyan"/></svg>') } } },
-            { opcode: "repeatWave", blockType: Scratch.BlockType.LOOP, text: "repeat wave", arguments: {}, branchIconURI: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M2 12h20" stroke="red"/></svg>') },
-            { opcode: "flip", blockType: Scratch.BlockType.BOOLEAN, text: "flipped?", arguments: {} },
-            { opcode: "whenGlitch", blockType: Scratch.BlockType.HAT, text: "when glitch occurs", arguments: {} },
-          ]
-        }
-      }
+  function argToCode(arg, menus) {
+    if (arg.type === "image") {
+      return "@extImg_" + (arg.alt || "img")
     }
-    Scratch.extensions.register(new Synthwave());
-  })(Scratch)`
+    if (arg.menu) {
+      const menu = menus && menus[arg.menu]
+      const items = menu && menu.items
+      const defaultVal = items && items.length
+        ? (typeof items[0] === "string" ? items[0] : items[0].text || String(items[0].value))
+        : (arg.defaultValue || "")
+      return "[" + defaultVal + " v]"
+    }
+    switch (arg.type) {
+      case "number":
+      case "angle":
+      case "note":
+        return "(" + (arg.defaultValue != null ? arg.defaultValue : "50") + ")"
+      case "boolean":
+        return "<>"
+      case "color":
+        return "[" + (arg.defaultValue || "#ff0000") + "]"
+      case "string":
+      default:
+        return "[" + (arg.defaultValue != null ? arg.defaultValue : "") + "]"
+    }
+  }
+
+  function shapeToSuffix(shape) {
+    switch (shape) {
+      case "hat": return " :: hat"
+      case "boolean": return " :: boolean"
+      case "reporter": return " :: reporter"
+      case "cap": return " :: cap"
+      case "c-block": return " :: c-block"
+      case "loop": return " :: c-block"
+      case "stack":
+      default: return " :: stack"
+    }
+  }
 
   async function main() {
     try {
-      const result = await scratchSandbox.loadExtension(source, { url: "https://example.test/synthwave.js" })
+      const source = await (await fetch("gamejolt.js")).text()
+      const result = await scratchSandbox.loadExtension(source, { url: "http://localhost:8123/gamejolt.js" })
       log("ok:", result.ok, "ext:", result.extensionId)
 
-      const code = `
-when glitch occurs :: hat
-EMP overload :: stack
-paint [#ff00ff] on the wall :: stack
-skyline :: reporter
-flipped? :: boolean
-repeat wave :: c-block
-    EMP overload :: stack
-end
-`
-      const doc = scratchblocks.parse(code, { languages: ["en"] })
+      const snapshot = result.descriptor || result
+      const menus = snapshot.menus || {}
+      const blocks = snapshot.blocks || []
+      const visible = blocks.filter(b => b && !b.hidden)
+
+      const lines = []
+      for (const block of visible) {
+        const parts = block.text.split(/(%\d+)/)
+        let code = ""
+        for (const part of parts) {
+          const m = /^%(\d+)$/.exec(part)
+          if (m) {
+            const idx = parseInt(m[1], 10) - 1
+            const arg = block.args && block.args[idx]
+            if (arg) {
+              code += argToCode(arg, menus)
+            } else {
+              code += part
+            }
+          } else {
+            code += part
+          }
+        }
+        const shape = block.blockType === "loop" ? "c-block"
+          : block.isTerminal ? "cap"
+          : block.blockType === "hat" ? "hat"
+          : block.blockType === "boolean" ? "boolean"
+          : block.blockType === "reporter" ? "reporter"
+          : "stack"
+        const suffix = shapeToSuffix(shape)
+        lines.push(code + suffix)
+        if (shape === "c-block") {
+          lines.push("    do something :: stack")
+          lines.push("end")
+        }
+      }
+
+      const script = lines.join("\n")
+      log("blocks:", lines.length)
+      log("")
+      log(script)
+
+      const doc = scratchblocks.parse(script, { languages: ["en"] })
       const svg = scratchblocks.render(doc, { style: "scratch3" })
       const html = svg.outerHTML || new XMLSerializer().serializeToString(svg)
+
+      log("")
       log("render length:", html.length)
-      log("svg has ext icon def:", html.includes("sb3-synthwaveBlock"))
-      log("svg has image def:", html.includes("sb3-extImg_synthwave_skyline_0"))
-      log("svg has branch def:", html.includes("sb3-extBranch_synthwave_repeatWave"))
+      log("svg has ext icon def:", html.includes("sb3-" + result.extensionId + "Block"))
       log("svg has extension class:", html.includes("sb3-extension"))
+
       const text = document.getElementById("out").textContent
       document.body.innerHTML = "<pre id=out></pre>" + html
       document.getElementById("out").textContent = text

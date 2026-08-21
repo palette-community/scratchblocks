@@ -276,6 +276,37 @@ export function unregisterBlock(blockId) {
   }
 }
 
+const pendingExtensionMenus = {}
+
+export function registerExtensionMenus(extId, menus) {
+  pendingExtensionMenus[extId] = menus
+  for (const code in allLanguages) {
+    const language = allLanguages[code]
+    for (const menuName in menus) {
+      const menu = menus[menuName]
+      if (menu && Array.isArray(menu.items)) {
+        language.dropdowns[menuName] = menu.items.map(i =>
+          typeof i === "string" ? i : i.text || String(i.value),
+        )
+      }
+    }
+  }
+}
+
+export function unregisterExtensionMenus(extId) {
+  const menus = pendingExtensionMenus[extId]
+  if (!menus) {
+    return
+  }
+  delete pendingExtensionMenus[extId]
+  for (const code in allLanguages) {
+    const language = allLanguages[code]
+    for (const menuName in menus) {
+      delete language.dropdowns[menuName]
+    }
+  }
+}
+
 export const english = {
   aliases: {
     "turn ccw %1 degrees": "MOTION_TURNLEFT",

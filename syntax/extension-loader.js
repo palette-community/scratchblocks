@@ -9,6 +9,10 @@ import { Icon } from "./model.js"
 import {
   registerExtensionIcon,
   unregisterExtensionIcon,
+  setExtensionColor,
+  clearExtensionColor,
+  registerExtensionMenus,
+  unregisterExtensionMenus,
 } from "../scratch3/blocks.js"
 
 // Generic puzzle-piece icon used when an extension ships no icon of its own.
@@ -181,7 +185,20 @@ export function registerExtension(snapshot) {
     overrideCategories.push(extId)
   }
 
-  // 2. The extension's own icon (left of every block it renders).
+  // 2. Extension color from snapshot blocks' color1.
+  const blockColor =
+    snapshot.blocks &&
+    snapshot.blocks.map(b => b.color1).find(c => c && typeof c === "string")
+  if (blockColor) {
+    setExtensionColor(extId, blockColor)
+  }
+
+  // 3. Extension menus from snapshot.
+  if (snapshot.menus) {
+    registerExtensionMenus(extId, snapshot.menus)
+  }
+
+  // 4. The extension's own icon (left of every block it renders).
   const blockIcon = snapshot.blocks
     .map(b => b.blockIconURI)
     .find(uri => uri && uri.startsWith("data:"))
@@ -200,7 +217,7 @@ export function registerExtension(snapshot) {
   }
   registeredExtensions[extId].iconNames.push(`${extId}Block`)
 
-  // 3. Blocks become native commands.
+  // 5. Blocks become native commands.
   for (const block of snapshot.blocks) {
     if (!block || !block.opcode || block.hidden) {
       continue
@@ -252,5 +269,7 @@ export function unregisterExtension(extId) {
     delete Icon.extraIcons[iconName]
     unregisterExtensionIcon(iconName)
   }
+  clearExtensionColor(extId)
+  unregisterExtensionMenus(extId)
   delete registeredExtensions[extId]
 }
