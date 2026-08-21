@@ -24,22 +24,16 @@ const {
   iconName,
 } = style
 
-// Per-extension color overrides keyed by extension ID.
-const extensionColors = {}
-
-export function setExtensionColor(id, color) {
-  extensionColors[id] = color
-}
-
-export function clearExtensionColor(id) {
-  delete extensionColors[id]
-}
+// Per-extension menu registration (menus stored during registerExtension).
+const extensionMenus = {}
 
 export function registerExtensionMenus(extId, menus) {
+  extensionMenus[extId] = menus
   _registerExtensionMenus(extId, menus)
 }
 
 export function unregisterExtensionMenus(extId) {
+  delete extensionMenus[extId]
   _unregisterExtensionMenus(extId)
 }
 
@@ -286,20 +280,20 @@ export class InputView {
       })
     } else if (this.shape === "dropdown") {
       // custom colors
-      if (parent.info.color) {
+      if (parent.info.color2 || parent.info.color) {
         SVG.setProps(el, {
-          fill: parent.info.color,
-          stroke: "rgba(0, 0, 0, 0.2)",
+          fill: parent.info.color2 || parent.info.color,
+          stroke: parent.info.color3 || "rgba(0, 0, 0, 0.2)",
         })
       }
     } else if (this.shape === "number-dropdown") {
       el.classList.add(`sb3-${parent.info.category}-alt`)
 
       // custom colors
-      if (parent.info.color) {
+      if (parent.info.color2 || parent.info.color) {
         SVG.setProps(el, {
-          fill: "rgba(0, 0, 0, 0.1)",
-          stroke: "rgba(0, 0, 0, 0.15)", // combines with fill...
+          fill: parent.info.color2 || "rgba(0, 0, 0, 0.1)",
+          stroke: parent.info.color3 || "rgba(0, 0, 0, 0.15)", // combines with fill...
         })
       }
     } else if (this.shape === "boolean") {
@@ -307,9 +301,9 @@ export class InputView {
       el.classList.add(`sb3-${parent.info.category}-dark`)
 
       // custom colors
-      if (parent.info.color) {
+      if (parent.info.color3 || parent.info.color) {
         SVG.setProps(el, {
-          fill: "rgba(0, 0, 0, 0.15)",
+          fill: parent.info.color3 || "rgba(0, 0, 0, 0.15)",
         })
       }
     }
@@ -355,9 +349,6 @@ class BlockView {
       this.children.unshift(
         new IconView({ name: this.info.category + "Block" }),
       )
-      if (!this.info.color && extensionColors[this.info.category]) {
-        this.info.color = extensionColors[this.info.category]
-      }
       this.info.category = "extension"
     }
 
@@ -677,10 +668,11 @@ class BlockView {
 
     const el = this.drawSelf(iconStyle, innerWidth, this.height, lines)
     objects.splice(0, 0, el)
-    if (this.info.color) {
+    const bodyColor = this.info.color1 || this.info.color
+    if (bodyColor) {
       SVG.setProps(el, {
-        fill: this.info.color,
-        stroke: "rgba(0, 0, 0, 0.2)",
+        fill: bodyColor,
+        stroke: this.info.color3 || "rgba(0, 0, 0, 0.2)",
       })
     }
 

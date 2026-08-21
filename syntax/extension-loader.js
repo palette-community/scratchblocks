@@ -9,8 +9,6 @@ import { Icon } from "./model.js"
 import {
   registerExtensionIcon,
   unregisterExtensionIcon,
-  setExtensionColor,
-  clearExtensionColor,
   registerExtensionMenus,
   unregisterExtensionMenus,
 } from "../scratch3/blocks.js"
@@ -185,20 +183,12 @@ export function registerExtension(snapshot) {
     overrideCategories.push(extId)
   }
 
-  // 2. Extension color from snapshot blocks' color1.
-  const blockColor =
-    snapshot.blocks &&
-    snapshot.blocks.map(b => b.color1).find(c => c && typeof c === "string")
-  if (blockColor) {
-    setExtensionColor(extId, blockColor)
-  }
-
-  // 3. Extension menus from snapshot.
+  // 2. Extension menus from snapshot.
   if (snapshot.menus) {
     registerExtensionMenus(extId, snapshot.menus)
   }
 
-  // 4. The extension's own icon (left of every block it renders).
+  // 3. The extension's own icon (left of every block it renders).
   const blockIcon = snapshot.blocks
     .map(b => b.blockIconURI)
     .find(uri => uri && uri.startsWith("data:"))
@@ -217,7 +207,7 @@ export function registerExtension(snapshot) {
   }
   registeredExtensions[extId].iconNames.push(`${extId}Block`)
 
-  // 5. Blocks become native commands.
+  // 4. Blocks become native commands.
   for (const block of snapshot.blocks) {
     if (!block || !block.opcode || block.hidden) {
       continue
@@ -231,6 +221,9 @@ export function registerExtension(snapshot) {
       category: def.category,
       hasLoopArrow: def.hasLoopArrow,
       loopIcon: def.loopIcon,
+      color1: block.color1 || null,
+      color2: block.color2 || null,
+      color3: block.color3 || null,
     }
     for (const icon of def.icons) {
       Icon.extraIcons[icon.name] = true
@@ -269,7 +262,6 @@ export function unregisterExtension(extId) {
     delete Icon.extraIcons[iconName]
     unregisterExtensionIcon(iconName)
   }
-  clearExtensionColor(extId)
   unregisterExtensionMenus(extId)
   delete registeredExtensions[extId]
 }

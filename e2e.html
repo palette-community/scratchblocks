@@ -6,9 +6,19 @@
 <script src="build/scratchblocks.min.js"></script>
 <script src="build/scratch-sandbox.js"></script>
 <script src="build/translations-all.js"></script>
+<style>
+  body { font-family: sans-serif; margin: 20px; }
+  .lang-section { margin: 20px 0; border-bottom: 1px solid #ccc; padding-bottom: 20px; }
+  .lang-section h3 { margin: 0 0 8px; }
+  .lang-nav { margin: 10px 0; }
+  .lang-nav button { margin: 2px 4px; padding: 4px 10px; cursor: pointer; }
+  .lang-nav button.active { background: #4c97ff; color: #fff; border-radius: 4px; }
+  pre { background: #f5f5f5; padding: 10px; overflow-x: auto; font-size: 12px; }
+  svg { max-width: 100%; }
+</style>
 </head>
 <body>
-<pre id="out"></pre>
+<div id="out"></div>
 <script>
   const out = []
   const log = (...args) => {
@@ -48,7 +58,7 @@
       case "hat": return " :: hat"
       case "boolean": return " :: boolean"
       case "reporter": return " :: reporter"
-      case "cap": return " :: cap"
+      case "cap": return " cap"
       case "c-block": return " :: c-block"
       case "loop": return " :: c-block"
       case "stack":
@@ -56,68 +66,91 @@
     }
   }
 
+  function generateScript(snapshot) {
+    const menus = snapshot.menus || {}
+    const blocks = (snapshot.blocks || []).filter(b => b && !b.hidden)
+    const lines = []
+    for (const block of blocks) {
+      const parts = block.text.split(/(%\d+)/)
+      let code = ""
+      for (const part of parts) {
+        const m = /^%(\d+)$/.exec(part)
+        if (m) {
+          const idx = parseInt(m[1], 10) - 1
+          const arg = block.args && block.args[idx]
+          code += arg ? argToCode(arg, menus) : part
+        } else {
+          code += part
+        }
+      }
+      const shape = block.blockType === "loop" ? "c-block"
+        : block.isTerminal ? "cap"
+        : block.blockType === "hat" ? "hat"
+        : block.blockType === "boolean" ? "boolean"
+        : block.blockType === "reporter" ? "reporter"
+        : "stack"
+      lines.push(code + shapeToSuffix(shape))
+      if (shape === "c-block") {
+        lines.push("    do something :: stack")
+        lines.push("end")
+      }
+    }
+    return lines.join("\n")
+  }
+
+  const LANGUAGES = [
+    { code: "en", name: "English" },
+    { code: "ja", name: "日本語" },
+    { code: "zh_cn", name: "简体中文" },
+    { code: "ko", name: "한국어" },
+    { code: "de", name: "Deutsch" },
+    { code: "fr", name: "Français" },
+    { code: "es", name: "Español" },
+    { code: "pt_br", name: "Português (BR)" },
+    { code: "ru", name: "Русский" },
+    { code: "ar", name: "العربية" },
+  ]
+
   async function main() {
     try {
       const source = await (await fetch("gamejolt.js")).text()
       const result = await scratchSandbox.loadExtension(source, { url: "http://localhost:8123/gamejolt.js" })
-      log("ok:", result.ok, "ext:", result.extensionId)
-
       const snapshot = result.descriptor || result
-      const menus = snapshot.menus || {}
-      const blocks = snapshot.blocks || []
-      const visible = blocks.filter(b => b && !b.hidden)
+      const extId = result.extensionId
+      const script = generateScript(snapshot)
 
-      const lines = []
-      for (const block of visible) {
-        const parts = block.text.split(/(%\d+)/)
-        let code = ""
-        for (const part of parts) {
-          const m = /^%(\d+)$/.exec(part)
-          if (m) {
-            const idx = parseInt(m[1], 10) - 1
-            const arg = block.args && block.args[idx]
-            if (arg) {
-              code += argToCode(arg, menus)
-            } else {
-              code += part
-            }
-          } else {
-            code += part
-          }
+      const container = document.getElementById("out")
+      container.innerHTML = ""
+
+      // Info header
+      const info = document.createElement("pre")
+      info.textContent = `Extension: ${extId}\nBlocks: ${(snapshot.blocks || []).filter(b => b && !b.hidden).length}\nMenus: ${Object.keys(snapshot.menus || {}).length}`
+      container.appendChild(info)
+
+      // Render each language
+      for (const lang of LANGUAGES) {
+        const section = document.createElement("div")
+        section.className = "lang-section"
+
+        const header = document.createElement("h3")
+        header.textContent = `${lang.name} (${lang.code})`
+        section.appendChild(header)
+
+        try {
+          const doc = scratchblocks.parse(script, { languages: [lang.code] })
+          const svg = scratchblocks.render(doc, { style: "scratch3" })
+          section.appendChild(svg)
+        } catch (e) {
+          const err = document.createElement("pre")
+          err.textContent = `Error: ${e.message}`
+          err.style.color = "red"
+          section.appendChild(err)
         }
-        const shape = block.blockType === "loop" ? "c-block"
-          : block.isTerminal ? "cap"
-          : block.blockType === "hat" ? "hat"
-          : block.blockType === "boolean" ? "boolean"
-          : block.blockType === "reporter" ? "reporter"
-          : "stack"
-        const suffix = shapeToSuffix(shape)
-        lines.push(code + suffix)
-        if (shape === "c-block") {
-          lines.push("    do something :: stack")
-          lines.push("end")
-        }
+
+        container.appendChild(section)
       }
-
-      const script = lines.join("\n")
-      log("blocks:", lines.length)
-      log("")
-      log(script)
-
-      const doc = scratchblocks.parse(script, { languages: ["en"] })
-      const svg = scratchblocks.render(doc, { style: "scratch3" })
-      const html = svg.outerHTML || new XMLSerializer().serializeToString(svg)
-
-      log("")
-      log("render length:", html.length)
-      log("svg has ext icon def:", html.includes("sb3-" + result.extensionId + "Block"))
-      log("svg has extension class:", html.includes("sb3-extension"))
-
-      const text = document.getElementById("out").textContent
-      document.body.innerHTML = "<pre id=out></pre>" + html
-      document.getElementById("out").textContent = text
     } catch (e) {
-      log("ERROR:", e && e.stack ? e.stack : e)
+      document.getElementById("out").textContent = "ERROR: " + (e.stack || e)
     }
   }
   main()

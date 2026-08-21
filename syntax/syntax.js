@@ -84,6 +84,15 @@ function paintBlock(info, children, languages) {
       if (type.loopIcon) {
         info.loopIcon = type.loopIcon
       }
+      if (type.color1) {
+        info.color1 = type.color1
+      }
+      if (type.color2) {
+        info.color2 = type.color2
+      }
+      if (type.color3) {
+        info.color3 = type.color3
+      }
 
       // ellipsis block
       if (type.spec === ". . .") {
