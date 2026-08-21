@@ -282,8 +282,7 @@ export class InputView {
       // custom colors
       if (parent.info.color2 || parent.info.color) {
         SVG.setProps(el, {
-          fill: parent.info.color2 || parent.info.color,
-          stroke: parent.info.color3 || "rgba(0, 0, 0, 0.2)",
+          style: `fill:${parent.info.color2 || parent.info.color};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.2)"};`,
         })
       }
     } else if (this.shape === "number-dropdown") {
@@ -292,8 +291,7 @@ export class InputView {
       // custom colors
       if (parent.info.color2 || parent.info.color) {
         SVG.setProps(el, {
-          fill: parent.info.color2 || "rgba(0, 0, 0, 0.1)",
-          stroke: parent.info.color3 || "rgba(0, 0, 0, 0.15)", // combines with fill...
+          style: `fill:${parent.info.color2 || "rgba(0, 0, 0, 0.1)"};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.15)"};`,
         })
       }
     } else if (this.shape === "boolean") {
@@ -303,7 +301,7 @@ export class InputView {
       // custom colors
       if (parent.info.color3 || parent.info.color) {
         SVG.setProps(el, {
-          fill: parent.info.color3 || "rgba(0, 0, 0, 0.15)",
+          style: `fill:${parent.info.color3 || "rgba(0, 0, 0, 0.15)"};`,
         })
       }
     }
@@ -394,10 +392,22 @@ class BlockView {
   }
 
   drawSelf(iconStyle, w, h, lines) {
+    const bodyColor = this.info.color1 || this.info.color
+    const bodyStroke = this.info.color3 || null
+    let styleStr = ""
+    if (bodyColor) {
+      styleStr += `fill:${bodyColor};`
+    }
+    if (bodyStroke) {
+      styleStr += `stroke:${bodyStroke};`
+    }
+    const extra = styleStr ? { style: styleStr } : {}
+
     // mouths
     if (lines.length > 1) {
       return SVG.mouthRect(w, h, this.isFinal, lines, {
         class: `sb3-${this.info.category}`,
+        ...extra,
       })
     }
 
@@ -405,6 +415,7 @@ class BlockView {
     if (this.info.shape === "outline") {
       return SVG.setProps(SVG.stackRect(w, h), {
         class: `sb3-${this.info.category} sb3-${this.info.category}-alt`,
+        ...extra,
       })
     }
 
@@ -414,6 +425,7 @@ class BlockView {
       if (child && (child.isInput || child.isBlock || child.isScript)) {
         return SVG.roundRect(w, h, {
           class: `sb3-${this.info.category}`,
+          ...extra,
         })
       }
     }
@@ -424,6 +436,7 @@ class BlockView {
     }
     return func(w, h, {
       class: `sb3-${this.info.category}`,
+      ...extra,
     })
   }
 
@@ -668,13 +681,6 @@ class BlockView {
 
     const el = this.drawSelf(iconStyle, innerWidth, this.height, lines)
     objects.splice(0, 0, el)
-    const bodyColor = this.info.color1 || this.info.color
-    if (bodyColor) {
-      SVG.setProps(el, {
-        fill: bodyColor,
-        stroke: this.info.color3 || "rgba(0, 0, 0, 0.2)",
-      })
-    }
 
     const group = SVG.group(objects)
 
