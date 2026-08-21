@@ -7,25 +7,19 @@
 <script src="build/scratch-sandbox.js"></script>
 <script src="build/translations-all.js"></script>
 <style>
-  body { font-family: sans-serif; margin: 20px; }
+  body { font-family: sans-serif; margin: 20px; background: #f8f8f8; }
   .lang-section { margin: 20px 0; border-bottom: 1px solid #ccc; padding-bottom: 20px; }
   .lang-section h3 { margin: 0 0 8px; }
-  .lang-nav { margin: 10px 0; }
-  .lang-nav button { margin: 2px 4px; padding: 4px 10px; cursor: pointer; }
-  .lang-nav button.active { background: #4c97ff; color: #fff; border-radius: 4px; }
   pre { background: #f5f5f5; padding: 10px; overflow-x: auto; font-size: 12px; }
   svg { max-width: 100%; }
+  .ext-label { font: bold 14px sans-serif; color: #575e75; margin: 12px 0 4px; padding: 4px 0; }
+  .ext-separator { border-top: 1px solid #ddd; margin: 8px 0; }
+  .ext-button { display: inline-block; background: #4c97ff; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; margin: 4px 0; font: 13px sans-serif; cursor: default; }
 </style>
 </head>
 <body>
 <div id="out"></div>
 <script>
-  const out = []
-  const log = (...args) => {
-    out.push(args.map(a => String(a)).join(" "))
-    document.getElementById("out").textContent = out.join("\n")
-  }
-
   function argToCode(arg, menus) {
     if (arg.type === "image") {
       return "@extImg_" + (arg.alt || "img")
@@ -59,7 +53,6 @@
       case "boolean": return " :: boolean"
       case "reporter": return " :: reporter"
       case "cap": return " cap"
-      case "c-block": return " :: c-block"
       case "loop": return " :: c-block"
       case "stack":
       default: return " :: stack"
@@ -68,7 +61,7 @@
 
   function generateScript(snapshot) {
     const menus = snapshot.menus || {}
-    const blocks = (snapshot.blocks || []).filter(b => b && !b.hidden)
+    const blocks = (snapshot.blocks || []).filter(b => b && !b.hidden && b.opcode)
     const lines = []
     for (const block of blocks) {
       const parts = block.text.split(/(%\d+)/)
@@ -98,6 +91,28 @@
     return lines.join("\n")
   }
 
+  function renderNonBlockItems(container, snapshot) {
+    const blocks = snapshot.blocks || []
+    for (const b of blocks) {
+      if (b.hidden || b.opcode) continue
+      if (b.blockType === "label") {
+        const el = document.createElement("div")
+        el.className = "ext-label"
+        el.textContent = b.text
+        container.appendChild(el)
+      } else if (b.blockType === "separator") {
+        const el = document.createElement("div")
+        el.className = "ext-separator"
+        container.appendChild(el)
+      } else if (b.blockType === "button") {
+        const el = document.createElement("button")
+        el.className = "ext-button"
+        el.textContent = b.text || "Button"
+        container.appendChild(el)
+      }
+    }
+  }
+
   const LANGUAGES = [
     { code: "en", name: "English" },
     { code: "ja", name: "日本語" },
@@ -118,16 +133,15 @@
       const snapshot = result.descriptor || result
       const extId = result.extensionId
       const script = generateScript(snapshot)
+      const blockCount = (snapshot.blocks || []).filter(b => b && !b.hidden && b.opcode).length
 
       const container = document.getElementById("out")
       container.innerHTML = ""
 
-      // Info header
       const info = document.createElement("pre")
-      info.textContent = `Extension: ${extId}\nBlocks: ${(snapshot.blocks || []).filter(b => b && !b.hidden).length}\nMenus: ${Object.keys(snapshot.menus || {}).length}`
+      info.textContent = `Extension: ${extId}\nBlocks: ${blockCount}\nMenus: ${Object.keys(snapshot.menus || {}).length}`
       container.appendChild(info)
 
-      // Render each language
       for (const lang of LANGUAGES) {
         const section = document.createElement("div")
         section.className = "lang-section"
@@ -135,6 +149,9 @@
         const header = document.createElement("h3")
         header.textContent = `${lang.name} (${lang.code})`
         section.appendChild(header)
+
+        // Labels, separators, buttons above the blocks
+        renderNonBlockItems(section, snapshot)
 
         try {
           const doc = scratchblocks.parse(script, { languages: [lang.code] })
