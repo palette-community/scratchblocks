@@ -59,58 +59,77 @@
     }
   }
 
-  function generateScript(snapshot) {
-    const menus = snapshot.menus || {}
-    const blocks = (snapshot.blocks || []).filter(b => b && !b.hidden && b.opcode)
-    const lines = []
-    for (const block of blocks) {
-      const parts = block.text.split(/(%\d+)/)
-      let code = ""
-      for (const part of parts) {
-        const m = /^%(\d+)$/.exec(part)
-        if (m) {
-          const idx = parseInt(m[1], 10) - 1
-          const arg = block.args && block.args[idx]
-          code += arg ? argToCode(arg, menus) : part
-        } else {
-          code += part
-        }
-      }
-      const shape = block.blockType === "loop" ? "c-block"
-        : block.isTerminal ? "cap"
-        : block.blockType === "hat" ? "hat"
-        : block.blockType === "boolean" ? "boolean"
-        : block.blockType === "reporter" ? "reporter"
-        : "stack"
-      lines.push(code + shapeToSuffix(shape))
-      if (shape === "c-block") {
-        lines.push("    do something :: stack")
-        lines.push("end")
+  function blockToCode(block, menus) {
+    const parts = block.text.split(/(%\d+)/)
+    let code = ""
+    for (const part of parts) {
+      const m = /^%(\d+)$/.exec(part)
+      if (m) {
+        const idx = parseInt(m[1], 10) - 1
+        const arg = block.args && block.args[idx]
+        code += arg ? argToCode(arg, menus) : part
+      } else {
+        code += part
       }
     }
-    return lines.join("\n")
+    const shape = block.blockType === "loop" ? "c-block"
+      : block.isTerminal ? "cap"
+      : block.blockType === "hat" ? "hat"
+      : block.blockType === "boolean" ? "boolean"
+      : block.blockType === "reporter" ? "reporter"
+      : "stack"
+    let line = code + shapeToSuffix(shape)
+    if (shape === "c-block") {
+      line += "\n    do something :: stack\nend"
+    }
+    return line
   }
 
-  function renderNonBlockItems(container, snapshot) {
+  function renderMixed(section, snapshot, langCode) {
+    const menus = snapshot.menus || {}
     const blocks = snapshot.blocks || []
-    for (const b of blocks) {
-      if (b.hidden || b.opcode) continue
-      if (b.blockType === "label") {
-        const el = document.createElement("div")
-        el.className = "ext-label"
-        el.textContent = b.text
-        container.appendChild(el)
-      } else if (b.blockType === "separator") {
-        const el = document.createElement("div")
-        el.className = "ext-separator"
-        container.appendChild(el)
-      } else if (b.blockType === "button") {
-        const el = document.createElement("button")
-        el.className = "ext-button"
-        el.textContent = b.text || "Button"
-        container.appendChild(el)
+    let batch = []
+
+    function flushBatch() {
+      if (!batch.length) return
+      const script = batch.join("\n")
+      batch = []
+      try {
+        const doc = scratchblocks.parse(script, { languages: [langCode] })
+        const svg = scratchblocks.render(doc, { style: "scratch3" })
+        section.appendChild(svg)
+      } catch (e) {
+        const err = document.createElement("pre")
+        err.textContent = `Error: ${e.message}`
+        err.style.color = "red"
+        section.appendChild(err)
       }
     }
+
+    for (const b of blocks) {
+      if (b.hidden) continue
+      if (!b.opcode) {
+        flushBatch()
+        if (b.blockType === "label") {
+          const el = document.createElement("div")
+          el.className = "ext-label"
+          el.textContent = b.text
+          section.appendChild(el)
+        } else if (b.blockType === "separator") {
+          const el = document.createElement("div")
+          el.className = "ext-separator"
+          section.appendChild(el)
+        } else if (b.blockType === "button") {
+          const el = document.createElement("button")
+          el.className = "ext-button"
+          el.textContent = b.text || "Button"
+          section.appendChild(el)
+        }
+        continue
+      }
+      batch.push(blockToCode(b, menus))
+    }
+    flushBatch()
   }
 
   const LANGUAGES = [
@@ -132,7 +151,6 @@
       const result = await scratchSandbox.loadExtension(source, { url: "http://localhost:8123/gamejolt.js" })
       const snapshot = result.descriptor || result
       const extId = result.extensionId
-      const script = generateScript(snapshot)
       const blockCount = (snapshot.blocks || []).filter(b => b && !b.hidden && b.opcode).length
 
       const container = document.getElementById("out")
@@ -150,20 +168,7 @@
         header.textContent = `${lang.name} (${lang.code})`
         section.appendChild(header)
 
-        // Labels, separators, buttons above the blocks
-        renderNonBlockItems(section, snapshot)
-
-        try {
-          const doc = scratchblocks.parse(script, { languages: [lang.code] })
-          const svg = scratchblocks.render(doc, { style: "scratch3" })
-          section.appendChild(svg)
-        } catch (e) {
-          const err = document.createElement("pre")
-          err.textContent = `Error: ${e.message}`
-          err.style.color = "red"
-          section.appendChild(err)
-        }
-
+        renderMixed(section, snapshot, lang.code)
         container.appendChild(section)
       }
     } catch (e) {
