@@ -280,16 +280,16 @@ export class InputView {
       })
     } else if (this.shape === "dropdown") {
       // custom colors
-      if (parent.info.color2 || parent.info.color) {
+      if (parent.info.color1 || parent.info.color) {
         SVG.setProps(el, {
-          style: `fill:${parent.info.color2 || parent.info.color};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.2)"};`,
+          style: `fill:${parent.info.color1 || parent.info.color};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.2)"};`,
         })
       }
     } else if (this.shape === "number-dropdown") {
       el.classList.add(`sb3-${parent.info.category}-alt`)
 
       // custom colors
-      if (parent.info.color2 || parent.info.color) {
+      if (parent.info.color1 || parent.info.color) {
         SVG.setProps(el, {
           style: `fill:${parent.info.color2 || "rgba(0, 0, 0, 0.1)"};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.15)"};`,
         })
