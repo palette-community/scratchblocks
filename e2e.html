@@ -59,8 +59,13 @@
     }
   }
 
-  function blockToCode(block, menus) {
-    const parts = block.text.split(/(%\d+)/)
+  function i18nKey(code) {
+    return code.replace("_", "-")
+  }
+
+  function blockToCode(block, menus, textOverride) {
+    const text = textOverride || block.text
+    const parts = text.split(/(%\d+)/)
     let code = ""
     for (const part of parts) {
       const m = /^%(\d+)$/.exec(part)
@@ -88,6 +93,7 @@
   function renderMixed(section, snapshot, langCode) {
     const menus = snapshot.menus || {}
     const blocks = snapshot.blocks || []
+    const key = i18nKey(langCode)
     let batch = []
 
     function flushBatch() {
@@ -110,10 +116,11 @@
       if (b.hidden) continue
       if (!b.opcode) {
         flushBatch()
+        const translated = (b.textI18n && b.textI18n[key]) || b.text
         if (b.blockType === "label") {
           const el = document.createElement("div")
           el.className = "ext-label"
-          el.textContent = b.text
+          el.textContent = translated
           section.appendChild(el)
         } else if (b.blockType === "separator") {
           const el = document.createElement("div")
@@ -122,12 +129,13 @@
         } else if (b.blockType === "button") {
           const el = document.createElement("button")
           el.className = "ext-button"
-          el.textContent = b.text || "Button"
+          el.textContent = translated || "Button"
           section.appendChild(el)
         }
         continue
       }
-      batch.push(blockToCode(b, menus))
+      const translated = (b.textI18n && b.textI18n[key]) || b.text
+      batch.push(blockToCode(b, menus, translated))
     }
     flushBatch()
   }
@@ -148,7 +156,14 @@
   async function main() {
     try {
       const source = await (await fetch("gamejolt.js")).text()
-      const result = await scratchSandbox.loadExtension(source, { url: "http://localhost:8123/gamejolt.js" })
+      let fullSource = source
+      try {
+        const translations = await (await fetch("gamejolt-translations.json")).json()
+        fullSource = "Scratch.translate.setup(" + JSON.stringify(translations) + ");\n" + source
+      } catch (e) {
+        console.warn("No gamejolt-translations.json, rendering English only:", e.message)
+      }
+      const result = await scratchSandbox.loadExtension(fullSource, { url: "http://localhost:8123/gamejolt.js" })
       const snapshot = result.descriptor || result
       const extId = result.extensionId
       const blockCount = (snapshot.blocks || []).filter(b => b && !b.hidden && b.opcode).length

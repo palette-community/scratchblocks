@@ -38,6 +38,7 @@
     "@eslint/js": "^10.0.1",
     "@rollup/plugin-babel": "^7.1.0",
     "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.3.1",
     "@rollup/plugin-terser": "^1.0.0",
     "cross-env": "^10.1.0",
     "csso": "^5.0.5",
@@ -53,7 +54,7 @@
     "rollup-plugin-license": "^3.7.1",
     "rollup-plugin-serve": "^3.0.0",
     "scratch-l10n": "^6.1.86",
-    "scratch-sandbox": "github:palette-community/scratch-sandbox#18cd69a"
+    "scratch-sandbox": "github:palette-community/scratch-sandbox#c90173a"
   },
   "keywords": [
     "scratch"
