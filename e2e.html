@@ -63,6 +63,10 @@
     return code.replace("_", "-")
   }
 
+  function escapeBrackets(text) {
+    return String(text).replace(/[()]/g, m => "\\" + m)
+  }
+
   function blockToCode(block, menus, textOverride) {
     const text = textOverride || block.text
     const parts = text.split(/(%\d+)/)
@@ -134,7 +138,7 @@
         }
         continue
       }
-      const translated = (b.textI18n && b.textI18n[key]) || b.text
+      const translated = escapeBrackets((b.textI18n && b.textI18n[key]) || b.text)
       batch.push(blockToCode(b, menus, translated))
     }
     flushBatch()

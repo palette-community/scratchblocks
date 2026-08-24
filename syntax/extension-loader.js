@@ -241,6 +241,24 @@ export function registerExtension(snapshot) {
     if (def.naturalSpec) {
       registerBlockAlias(def.id, def.naturalSpec)
     }
+
+    if (block.textI18n) {
+      for (const locale of Object.keys(block.textI18n)) {
+        const rawText = block.textI18n[locale]
+        if (!rawText || rawText === block.text) continue
+        const tdef = convertBlock({ ...block, text: rawText }, extId)
+        if (tdef.spec !== def.spec) {
+          registerBlockAlias(def.id, tdef.spec)
+        }
+        if (
+          tdef.naturalSpec &&
+          tdef.naturalSpec !== tdef.spec &&
+          tdef.naturalSpec !== def.naturalSpec
+        ) {
+          registerBlockAlias(def.id, tdef.naturalSpec)
+        }
+      }
+    }
   }
 
   return snapshot
