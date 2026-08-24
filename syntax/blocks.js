@@ -286,7 +286,9 @@ export function registerExtensionMenus(extId, menus) {
       const menu = menus[menuName]
       if (menu && Array.isArray(menu.items)) {
         language.dropdowns[menuName] = menu.items.map(i =>
-          typeof i === "string" ? i : i.text || String(i.value),
+          typeof i === "string"
+            ? i
+            : (i.textI18n && i.textI18n[code]) || i.text || String(i.value),
         )
       }
     }

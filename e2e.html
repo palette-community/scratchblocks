@@ -20,15 +20,18 @@
 <body>
 <div id="out"></div>
 <script>
-  function argToCode(arg, menus) {
+  function argToCode(arg, menus, key) {
     if (arg.type === "image") {
       return "@extImg_" + (arg.alt || "img")
     }
     if (arg.menu) {
       const menu = menus && menus[arg.menu]
       const items = menu && menu.items
-      const defaultVal = items && items.length
-        ? (typeof items[0] === "string" ? items[0] : items[0].text || String(items[0].value))
+      const defaultItem = items && items.length ? items[0] : null
+      const defaultVal = defaultItem
+        ? (typeof defaultItem === "string"
+            ? defaultItem
+            : ((defaultItem.textI18n && defaultItem.textI18n[key]) || defaultItem.text || String(defaultItem.value)))
         : (arg.defaultValue || "")
       return "[" + defaultVal + " v]"
     }
@@ -43,7 +46,8 @@
         return "[" + (arg.defaultValue || "#ff0000") + "]"
       case "string":
       default:
-        return "[" + (arg.defaultValue != null ? arg.defaultValue : "") + "]"
+        const strDefault = (arg.defaultValueI18n && arg.defaultValueI18n[key]) || arg.defaultValue
+        return "[" + (strDefault != null ? strDefault : "") + "]"
     }
   }
 
@@ -67,7 +71,7 @@
     return String(text).replace(/[()]/g, m => "\\" + m)
   }
 
-  function blockToCode(block, menus, textOverride) {
+  function blockToCode(block, menus, textOverride, key) {
     const text = textOverride || block.text
     const parts = text.split(/(%\d+)/)
     let code = ""
@@ -76,7 +80,7 @@
       if (m) {
         const idx = parseInt(m[1], 10) - 1
         const arg = block.args && block.args[idx]
-        code += arg ? argToCode(arg, menus) : part
+        code += arg ? argToCode(arg, menus, key) : part
       } else {
         code += part
       }
@@ -139,7 +143,7 @@
         continue
       }
       const translated = escapeBrackets((b.textI18n && b.textI18n[key]) || b.text)
-      batch.push(blockToCode(b, menus, translated))
+      batch.push(blockToCode(b, menus, translated, key))
     }
     flushBatch()
   }

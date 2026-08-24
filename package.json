@@ -54,7 +54,7 @@
     "rollup-plugin-license": "^3.7.1",
     "rollup-plugin-serve": "^3.0.0",
     "scratch-l10n": "^6.1.86",
-    "scratch-sandbox": "github:palette-community/scratch-sandbox#c90173a"
+    "scratch-sandbox": "github:palette-community/scratch-sandbox#2f41382"
   },
   "keywords": [
     "scratch"
