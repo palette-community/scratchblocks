@@ -46,7 +46,7 @@ import scratchCommands from "./commands.js"
 const inputNumberPat = /%([0-9]+)/
 export const inputPat = /(%[a-zA-Z0-9](?:\.[a-zA-Z0-9]+)?)/
 const inputPatGlobal = new RegExp(inputPat.source, "g")
-export const iconPat = /(@[a-zA-Z0-9_-]+)/
+export const iconPat = /(@[a-zA-Z0-9_.-]+)/
 const splitPat = new RegExp(`${inputPat.source}|${iconPat.source}| +`, "g")
 
 export const hexColorPat = /^#(?:[0-9a-fA-F]{3}){1,2}?$/
@@ -124,7 +124,11 @@ export const unicodeIcons = {
   "@delInput": "◂",
 }
 
-export const allLanguages = {}
+// Null-prototype map: a plain `{}` would resolve lookups like
+// allLanguages["constructor"] through the prototype chain (truthy), which
+// used to slip past the "Unknown language" check and crash later with a
+// confusing "Cannot read properties of undefined".
+export const allLanguages = Object.create(null)
 function loadLanguage(code, language) {
   const blocksByHash = (language.blocksByHash = {})
 
@@ -190,6 +194,10 @@ function loadLanguage(code, language) {
     language.nativeDropdowns[nativeName] = name
   })
 
+  // Localized item lists for extension menus (separate from the native
+  // dropdowns name -> nativeName contract above).
+  language.extensionMenus = {}
+
   language.code = code
   allLanguages[code] = language
 }
@@ -205,6 +213,9 @@ export function loadLanguages(languages) {
       language.aliases[alias] = blockId
     }
     loadLanguage(code, language)
+    // Menus too: otherwise a language loaded after registerExtension() would
+    // miss the extension's dropdowns entirely.
+    applyExtensionMenus(language, code)
   })
 }
 
@@ -278,20 +289,44 @@ export function unregisterBlock(blockId) {
 
 const pendingExtensionMenus = {}
 
-export function registerExtensionMenus(extId, menus) {
-  pendingExtensionMenus[extId] = menus
-  for (const code in allLanguages) {
-    const language = allLanguages[code]
+// Apply every registered extension menu to one language.
+//
+// The localized item labels live ONLY in `language.extensionMenus`. Writing
+// into `language.dropdowns` as well (even the identity mapping an earlier
+// revision used) pollutes the native "localized name -> native name" table:
+// a menu whose name collides with a native dropdown (costume/backdrop/...)
+// would overwrite the native entry on the next loadLanguages(), silently
+// un-localizing those dropdowns, and unregisterExtensionMenus could delete
+// native entries. `nativeDropdowns` is built inside loadLanguage(), before
+// this runs, so such an entry could never take effect anyway.
+function applyExtensionMenus(language, code) {
+  for (const extId in pendingExtensionMenus) {
+    const menus = pendingExtensionMenus[extId]
     for (const menuName in menus) {
       const menu = menus[menuName]
       if (menu && Array.isArray(menu.items)) {
-        language.dropdowns[menuName] = menu.items.map(i =>
-          typeof i === "string"
-            ? i
-            : (i.textI18n && i.textI18n[code]) || i.text || String(i.value),
-        )
+        if (!language.extensionMenus) {
+          language.extensionMenus = {}
+        }
+        // {value, label} pairs, not bare labels: Input.translate needs the
+        // raw option value to find the item and the localized label to show.
+        language.extensionMenus[menuName] = menu.items.map(i => {
+          if (typeof i === 'string') {
+            return {value: i, label: i}
+          }
+          const value = String(i.value !== undefined ? i.value : (i.text !== undefined ? i.text : ''))
+          const label = (i.textI18n && i.textI18n[code]) || i.text || value
+          return {value, label}
+        })
       }
     }
+  }
+}
+
+export function registerExtensionMenus(extId, menus) {
+  pendingExtensionMenus[extId] = menus
+  for (const code in allLanguages) {
+    applyExtensionMenus(allLanguages[code], code)
   }
 }
 
@@ -304,7 +339,12 @@ export function unregisterExtensionMenus(extId) {
   for (const code in allLanguages) {
     const language = allLanguages[code]
     for (const menuName in menus) {
-      delete language.dropdowns[menuName]
+      // Only the extension-owned entry is removed. Deleting from
+      // `language.dropdowns` here could remove a NATIVE dropdown that
+      // happens to share the menu's name.
+      if (language.extensionMenus) {
+        delete language.extensionMenus[menuName]
+      }
     }
   }
 }

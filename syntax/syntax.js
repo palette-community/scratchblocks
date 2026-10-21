@@ -322,7 +322,11 @@ function parseLines(code, languages) {
         case "@": {
           next()
           let name = ""
-          while (tok && /[a-zA-Z0-9_-]/.test(tok)) {
+          // Icon names may contain dots: extension IMAGE arguments generate
+          // `extImg_<extId>_<opcode>_<n>`, and opcodes like "do.thing" put a
+          // dot in the name. Without it the scanner stopped early, the icon
+          // lookup failed, and paintBlock threw "no info for icon".
+          while (tok && /[a-zA-Z0-9_.-]/.test(tok)) {
             name += tok
             next()
           }

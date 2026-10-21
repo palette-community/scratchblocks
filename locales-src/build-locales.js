@@ -118,8 +118,8 @@ const translateEachIn = raw => items => {
   const output = {}
   for (const key of items) {
     const result = translateKey(raw, key)
-    const englishResult = english.mappings[key]
-    if (!result) {
+    const englishResult = english.mappings[key] || english.extensionMappings[key]
+    if (!result || !englishResult) {
       continue
     }
     output[englishResult] = result
@@ -134,6 +134,15 @@ const buildLocale = (code, rawLocale) => {
   const aliases = extraAliases[code]
 
   const procDef = translateKey(rawLocale, "PROCEDURES_DEFINITION")
+  // A locale missing PROCEDURES_DEFINITION used to crash here with
+  // "Cannot read properties of null (reading '1')" — the regex exec on
+  // undefined returning null. Name the locale and the missing key instead.
+  if (!procDef || !/%1/.test(procDef)) {
+    throw new Error(
+      `Locale '${code}' has no usable PROCEDURES_DEFINITION translation ` +
+        `(required to build definePrefix/defineSuffix); add it to the locale's mappings`
+    )
+  }
 
   const locale = {
     commands: {},
