@@ -166,10 +166,28 @@ export class Input {
             : text
   }
 
-  translate(_lang) {
+  translate(lang) {
     if (this.hasArrow) {
       const value = this.menu || this.value
-      this.value = value // TODO translate dropdown value
+      // Extension dropdowns (registered via registerExtensionMenus): the
+      // parser leaves the option as written in the source, so localize it
+      // here by looking the raw value up in the language's extension menus.
+      // Native dropdowns were already resolved to their menu name by
+      // lookupDropdown() at parse time and stay untouched.
+      const menus = lang && lang.extensionMenus
+      if (menus) {
+        for (const menuName in menus) {
+          const items = menus[menuName]
+          for (const item of items) {
+            if (item && (item.value === value || item.label === value)) {
+              this.value = item.label
+              this.label = new Label(this.value, `literal-${this.shape}`)
+              return
+            }
+          }
+        }
+      }
+      this.value = value
       this.label = new Label(this.value, `literal-${this.shape}`)
     }
   }
@@ -232,7 +250,11 @@ export class Block {
         let next = arr[i + 1]
         next = next && next.name === "loopArrow" ? arr[i + 2] : next
         const needsSpace = !(next && next.isScript)
-        return child._stringify().trim() + (needsSpace ? " " : "")
+        // An Icon whose _stringify() is empty (extension IMAGE arguments)
+        // must contribute nothing at all — appending the separator anyway
+        // produced a visible double space between the surrounding labels.
+        const childText = child._stringify().trim()
+        return childText + (childText && needsSpace ? " " : "")
       })
       .join("")
       .trim()

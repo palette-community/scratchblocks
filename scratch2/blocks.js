@@ -88,10 +88,18 @@ class IconView {
     Object.assign(this, icon)
 
     const info = IconView.icons[this.name]
-    if (!info) {
-      throw new Error(`no info for icon: ${this.name}`)
+    if (info) {
+      Object.assign(this, info)
+    } else {
+      // Extension icons (extImg_*/extBranch_*, registered by the fork's
+      // extension loader) have no scratch2 definition — the parser is
+      // style-agnostic and emits them for every style. Degrade to an
+      // invisible placeholder instead of throwing: one unknown icon must
+      // not abort the whole render.
+      this.width = 0
+      this.height = 0
+      this.unknown = true
     }
-    Object.assign(this, info)
   }
 
   get isIcon() {
@@ -99,6 +107,9 @@ class IconView {
   }
 
   draw() {
+    if (this.unknown) {
+      return SVG.text(0, 0, "")
+    }
     return SVG.symbol(`#${this.name}`, {
       width: this.width,
       height: this.height,

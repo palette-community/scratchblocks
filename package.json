@@ -22,6 +22,7 @@
     "build": "rollup -c --environment buildTarget:PROD",
     "fmt": "prettier --cache --write *.js syntax/*.js scratch2/*.js scratch3/*.js locales-src/*.js snapshots/*.js snapshots/*.html tests/*.js",
     "lint:staged": "lint-staged",
+    "test": "NODE_OPTIONS=--experimental-vm-modules jest",
     "lint": "eslint --ignore-pattern gamejolt.js *.js syntax/*.js scratch2/*.js scratch3/*.js locales-src/*.js snapshots/*.js tests/*.js",
     "locales": "node locales-src/build-locales.js",
     "rollup": "rollup -c",
@@ -76,6 +77,10 @@
     "arrowParens": "avoid"
   },
   "jest": {
-    "transform": {}
+    "transform": {},
+    "testEnvironment": "node",
+    "testMatch": [
+      "**/tests/*.test.js"
+    ]
   }
 }

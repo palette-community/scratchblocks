@@ -22,6 +22,22 @@ const DEFAULT_EXTENSION_ICON_URI =
 
 const registeredExtensions = {}
 
+/**
+ * Whitelist a color before it reaches an SVG style attribute. Extension
+ * snapshots are third-party data; only plain hex colors and rgb()/rgba()
+ * with numeric components pass. Anything else returns null so the renderer
+ * falls back to its default.
+ */
+const SAFE_COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\))$/i
+
+export function safeColor(value) {
+  if (typeof value !== "string") {
+    return null
+  }
+  const trimmed = value.trim()
+  return SAFE_COLOR_RE.test(trimmed) ? trimmed : null
+}
+
 function argTypeToInput(arg) {
   if (arg.menu) {
     return "%m." + arg.menu
@@ -86,7 +102,19 @@ function convertBlock(block, extId) {
   const opcode = block.opcode
   const blockId = `${extId}.${opcode}`
 
-  const parts = block.text.split(/(%\d+)/)
+  if (!block.args || typeof block.args !== 'object') {
+    throw new Error(
+      `extension ${extId} block ${opcode} is missing "args"; a snapshot without it cannot be converted`,
+    )
+  }
+
+  // scratch-sandbox may join multi-line block text with "\n". The
+  // scratchblocks spec format is line-based — the parser truncates a spec at
+  // the first newline — so a raw \n would make the block's hash never match
+  // and it would silently render as a grey "obsolete" block.
+  const text = String(block.text ?? '').replace(/\r?\n/g, ' ')
+
+  const parts = text.split(/(%\d+)/)
   let inputCounter = 0
   const inputs = []
   const icons = []
@@ -139,9 +167,10 @@ function convertBlock(block, extId) {
   }
 
   // Natural text without the @extImg_... tokens, so IMAGE args render
-  // without the user needing to write the icon token explicitly.
+  // without the user needing to write the icon token explicitly. Opcodes may
+  // contain dots (e.g. "foo.bar"), so the token class includes them.
   const naturalSpec = spec
-    .replace(/@extImg_[a-zA-Z0-9_-]+/g, " ")
+    .replace(/@extImg_[a-zA-Z0-9_.-]+/g, " ")
     .replace(/ +/g, " ")
     .trim()
 
@@ -168,6 +197,12 @@ export function registerExtension(snapshot) {
   const extId = snapshot.extensionId
   if (!extId || typeof extId !== "string") {
     throw new Error(`Extension requires an id, got ${JSON.stringify(extId)}`)
+  }
+  // Same format rule as scratch-sandbox's normalize: the id ends up in SVG
+  // element ids, class names and <use> hrefs, so keep it strictly
+  // alphanumeric to avoid breaking references.
+  if (!/^[a-z0-9]+$/i.test(extId)) {
+    throw new Error(`Extension id must match /^[a-z0-9]+$/i, got ${JSON.stringify(extId)}`)
   }
   if (registeredExtensions[extId]) {
     unregisterExtension(extId)
@@ -221,9 +256,11 @@ export function registerExtension(snapshot) {
       category: def.category,
       hasLoopArrow: def.hasLoopArrow,
       loopIcon: def.loopIcon,
-      color1: block.color1 || null,
-      color2: block.color2 || null,
-      color3: block.color3 || null,
+      // Colors reach SVG style attributes, so only pass through values that
+      // are plainly safe colors; anything else is dropped.
+      color1: safeColor(block.color1),
+      color2: safeColor(block.color2),
+      color3: safeColor(block.color3),
     }
     for (const icon of def.icons) {
       Icon.extraIcons[icon.name] = true
@@ -245,7 +282,9 @@ export function registerExtension(snapshot) {
     if (block.textI18n) {
       for (const locale of Object.keys(block.textI18n)) {
         const rawText = block.textI18n[locale]
-        if (!rawText || rawText === block.text) continue
+        if (!rawText || rawText === block.text) {
+          continue
+        }
         const tdef = convertBlock({ ...block, text: rawText }, extId)
         if (tdef.spec !== def.spec) {
           registerBlockAlias(def.id, tdef.spec)
