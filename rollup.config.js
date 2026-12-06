@@ -89,7 +89,15 @@ const patchSandboxRealm = {
     }
     if (id.includes("base.js")) {
       const audioStub = `
+// Pizzicato rewrites Object.getPrototypeOf(Object.getPrototypeOf(gainNode)).connect,
+// so give nodes a dedicated second-level prototype instead of Object.prototype.
+const __sbAudioNodeBase = {
+  connect() { return this },
+  disconnect() { return this },
+}
+const __sbAudioNodeProto = Object.create(__sbAudioNodeBase)
 class __sbAudioNodeStub {
+  constructor() { Object.setPrototypeOf(this, __sbAudioNodeProto) }
   connect() { return this }
   disconnect() { return this }
 }
