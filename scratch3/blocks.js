@@ -312,7 +312,9 @@ export class LineView {
 
   measure() {}
 
-  draw(_iconStyle, _parent) {
+  draw(_iconStyle, parent) {
+    const color = parent && parent.info &&
+      (parent.info.color2 || parent.info.color3 || parent.info.color1)
     return SVG.el("line", {
       class: `sb3-extension-line`,
       "stroke-linecap": "round",
@@ -320,6 +322,7 @@ export class LineView {
       y1: 0,
       x2: 0,
       y2: 40,
+      ...(color ? { style: `stroke:${color}` } : {}),
     })
   }
 }
