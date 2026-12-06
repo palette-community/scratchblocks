@@ -74,6 +74,85 @@ export const createHash = async () => ({ update: () => {}, digest: async () => '
   },
 }
 
+// scratch-sandbox's iframe bootstrap assigns to globalThis.document, but in a
+// real browser Window.document is getter-only and throws. Replace it with a
+// guarded defineProperty so unsandboxed extensions can load in the demo.
+const patchSandboxRealm = {
+  name: "patch-sandbox-realm",
+  transform(code, id) {
+    if (!id.includes("scratch-sandbox")) {return null}
+    if (id.includes("iframe.js")) {
+      return code.replace(
+        "globalThis.document = globalThis.__sbDocument;",
+        'try{Object.defineProperty(globalThis,"document",{value:globalThis.__sbDocument,configurable:true,writable:true})}catch(e){}',
+      )
+    }
+    if (id.includes("base.js")) {
+      const audioStub = `
+class __sbAudioNodeStub {
+  connect() { return this }
+  disconnect() { return this }
+}
+class __sbAudioParamStub {
+  constructor(value) { this.value = value }
+  setValueAtTime() { return this }
+  linearRampToValueAtTime() { return this }
+  exponentialRampToValueAtTime() { return this }
+  cancelScheduledValues() { return this }
+}
+class __sbAudioContextStub {
+  constructor() {
+    this.destination = new __sbAudioNodeStub()
+    this.currentTime = 0
+    this.sampleRate = 44100
+    this.state = "running"
+  }
+  createGain() {
+    const node = new __sbAudioNodeStub()
+    node.gain = new __sbAudioParamStub(1)
+    return node
+  }
+  createOscillator() {
+    const node = new __sbAudioNodeStub()
+    node.frequency = new __sbAudioParamStub(440)
+    node.detune = new __sbAudioParamStub(0)
+    node.start = () => {}
+    node.stop = () => {}
+    return node
+  }
+  createBiquadFilter() {
+    const node = new __sbAudioNodeStub()
+    node.frequency = new __sbAudioParamStub(350)
+    node.Q = new __sbAudioParamStub(1)
+    return node
+  }
+  createWaveShaper() { const node = new __sbAudioNodeStub(); node.curve = null; return node }
+  createBufferSource() { const node = new __sbAudioNodeStub(); node.buffer = null; return node }
+  createDynamicsCompressor() { return new __sbAudioNodeStub() }
+  createConvolver() { return new __sbAudioNodeStub() }
+  createBuffer(channels, length, rate) {
+    return {
+      numberOfChannels: channels,
+      length: length,
+      sampleRate: rate,
+      getChannelData: () => new Float32Array(length),
+    }
+  }
+  resume() { return Promise.resolve() }
+  suspend() { return Promise.resolve() }
+  close() { return Promise.resolve() }
+}
+`
+      return code.replace(
+        "const __sbRuntimeCore = {",
+        audioStub +
+          'const __sbRuntimeCore = {\n    audioEngine: { audioContext: new __sbAudioContextStub(), inputNode: new __sbAudioNodeStub() },',
+      )
+    }
+    return null
+  },
+}
+
 export default [
   {
     input: "browser.js",
@@ -125,7 +204,7 @@ export default [
       // inline it so the IIFE bundle stays a single file.
       inlineDynamicImports: true,
     },
-    plugins: [resolve({ browser: true }), nodeBuiltinStub],
+    plugins: [resolve({ browser: true }), nodeBuiltinStub, patchSandboxRealm],
   },
   {
     input: "locales-src/translations.js",
