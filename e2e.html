@@ -1,25 +1,39 @@
-<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<title>extension e2e</title>
-<script src="build/scratchblocks.min.js"></script>
-<script src="build/scratch-sandbox.js"></script>
-<script src="build/translations-all.js"></script>
-<style>
-  body { font-family: sans-serif; margin: 20px; background: #f8f8f8; }
-  .lang-section { margin: 20px 0; border-bottom: 1px solid #ccc; padding-bottom: 20px; }
-  .lang-section h3 { margin: 0 0 8px; }
-  pre { background: #f5f5f5; padding: 10px; overflow-x: auto; font-size: 12px; }
-  svg { max-width: 100%; }
-  .ext-label { font: bold 14px sans-serif; color: #575e75; margin: 12px 0 4px; padding: 4px 0; }
-  .ext-separator { border-top: 1px solid #ddd; margin: 8px 0; }
-  .ext-button { display: inline-block; background: #4c97ff; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; margin: 4px 0; font: 13px sans-serif; cursor: default; }
-  .parse-error { background: #fdecea; color: #b3261e; border: 1px solid #f5c6c0; white-space: pre-wrap; }
-</style>
-</head>
-<body>
-<div id="out"></div>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>scratchblocks extension demo</title>
+    <link rel="stylesheet" href="index.css" />
+    <script src="build/scratchblocks.min.js"></script>
+    <script src="build/scratch-sandbox.js"></script>
+    <script src="build/translations-all.js"></script>
+    <style>
+      .e2e-note { font-size: 0.9rem; color: #555; margin: 0 0 1em; }
+      .lang-section { margin: 20px 0; border-bottom: 1px solid #ccc; padding-bottom: 20px; }
+      .lang-section h3 { margin: 0 0 8px; }
+      .lang-section pre { background: #f5f5f5; padding: 10px; overflow-x: auto; font-size: 12px; }
+      .lang-section svg { max-width: 100%; }
+      .ext-label { font: bold 14px sans-serif; color: #575e75; margin: 12px 0 4px; padding: 4px 0; }
+      .ext-separator { border-top: 1px solid #ddd; margin: 8px 0; }
+      .ext-button { display: inline-block; background: #4c97ff; color: #fff; border: none; border-radius: 4px; padding: 6px 14px; margin: 4px 0; font: 13px sans-serif; cursor: default; }
+      .parse-error { background: #fdecea; color: #b3261e; border: 1px solid #f5c6c0; white-space: pre-wrap; }
+    </style>
+  </head>
+  <body>
+    <h1>
+      <div id="title">
+        <a href="index.html">scratchblocks</a>
+        <span class="author">extension rendering demo</span>
+      </div>
+      <span>
+        <a href="index.html">back to demo</a>
+        <a href="README.md">help</a>
+        <a href="https://github.com/palette-community/scratchblocks">github</a>
+      </span>
+    </h1>
+    <p class="e2e-note">Block metadata is parsed by scratch-sandbox and rendered in every bundled locale.</p>
+    <div id="out"></div>
 <script>
   function argToCode(arg, menus, key) {
     if (arg.type === "image") {
@@ -82,7 +96,9 @@
   }
 
   function blockToCode(block, menus, textOverride, key) {
-    const text = textOverride || block.text
+    // Snapshot text may join multi-line descriptions with \n; the spec is
+    // line-based, so normalize before splitting out %N placeholders.
+    const text = (textOverride || block.text).replace(/\r?\n/g, " ")
     const parts = text.split(/(%\d+)/)
     let code = ""
     for (const part of parts) {
@@ -92,7 +108,10 @@
         const arg = block.args && block.args[idx]
         code += arg ? argToCode(arg, menus, key) : part
       } else {
-        code += part
+        // Escape literal text only. Escaping %N here would leave a stray
+        // backslash before every substituted input and make the block fall
+        // back to the red "obsolete" rendering.
+        code += escapeBrackets(part)
       }
     }
     const shape = block.blockType === "loop" ? "c-block"
@@ -152,7 +171,7 @@
         }
         continue
       }
-      const translated = escapeBrackets((b.textI18n && b.textI18n[key]) || b.text)
+      const translated = (b.textI18n && b.textI18n[key]) || b.text
       batch.push(blockToCode(b, menus, translated, key))
     }
     flushBatch()
