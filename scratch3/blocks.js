@@ -313,8 +313,8 @@ export class LineView {
   measure() {}
 
   draw(_iconStyle, parent) {
-    const color = parent && parent.info &&
-      (parent.info.color2 || parent.info.color3 || parent.info.color1)
+    const info = parent && parent.info
+    const color = (info && (info.color2 || info.color3 || info.color1)) || "#666666"
     return SVG.el("line", {
       class: `sb3-extension-line`,
       "stroke-linecap": "round",
@@ -322,7 +322,7 @@ export class LineView {
       y1: 0,
       x2: 0,
       y2: 40,
-      ...(color ? { style: `stroke:${color}` } : {}),
+      style: `stroke:${color}`,
     })
   }
 }
@@ -601,8 +601,10 @@ class BlockView {
   }
 
   drawSelf(iconStyle, w, h, lines) {
-    const bodyColor = this.info.color1 || this.info.color
-    const bodyStroke = this.info.color3 || null
+    const isExtension = this.info.category === "extension"
+    const bodyColor = this.info.color1 || this.info.color ||
+      (isExtension ? "#666666" : null)
+    const bodyStroke = this.info.color3 || (isExtension ? "#333333" : null)
     let styleStr = ""
     if (bodyColor) {
       styleStr += `fill:${bodyColor};`
