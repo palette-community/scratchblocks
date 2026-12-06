@@ -3,6 +3,11 @@ import path from "path"
 
 import scratchCommands from "../syntax/commands.js"
 import extraAliases from "./extra_aliases.js"
+import {
+  getDropdowns,
+  getMakeyMakeySequenceDropdowns,
+  getLanguageDropdowns,
+} from "../syntax/dropdowns.js"
 
 import scratch_l10n from "scratch-l10n"
 // We can't `import {default}` since it's a reserved word.
@@ -12,6 +17,17 @@ const readJSONFile = async path => {
   const contents = await readFile(path, "utf-8")
   const result = JSON.parse(contents)
   return result
+}
+
+// Optional dependency: language/menu names used to localize native dropdowns.
+// When absent, fall back to the plain locale names so builds still succeed.
+let languageNames = { menuMap: {}, spokenLanguages: {} }
+try {
+  languageNames = await readJSONFile(
+    "node_modules/scratch-translate-extension-languages/languages.json",
+  )
+} catch {
+  // No extension language data available.
 }
 
 let english
@@ -169,6 +185,21 @@ const buildLocale = (code, rawLocale) => {
     name: localeNames[code].name,
   }
 
+  // Native dropdown translations: map each menu id to its localized value and
+  // the block ids that own it. Consumed by syntax/blocks.js at runtime.
+  getDropdowns().forEach(info => {
+    const translated = translateKey(rawLocale, info.id) || info.value
+    locale.dropdowns[info.id] = {
+      value: translated,
+      parents: info.parents || [],
+    }
+  })
+  locale.dropdowns = {
+    ...locale.dropdowns,
+    ...getMakeyMakeySequenceDropdowns(locale.dropdowns),
+    ...getLanguageDropdowns(code, languageNames, localeNames),
+  }
+
   for (const command of scratchCommands) {
     if (!command.id) {
       continue
@@ -250,7 +281,7 @@ const convertFile = async rawLocale => {
 const writeIndex = async codes => {
   let contents = ""
   for (const code of codes) {
-    contents += `import ${code.replace(/-/g, "_")} from "./${code}.json"\n`
+    contents += `import ${code.replace(/-/g, "_")} from "./${code}.json" with { type: "json" }\n`
   }
   contents += `\n`
   contents += `export default {\n`

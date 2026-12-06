@@ -24,6 +24,110 @@ const {
   iconName,
 } = style
 
+// DOM helpers compatible with minimal SSR documents (no classList / querySelectorAll).
+function addClass(el, className) {
+  if (el.classList) {
+    el.classList.add(className)
+  } else {
+    const current = el.getAttribute("class") || ""
+    const classes = current.split(/\s+/).filter(Boolean)
+    if (!classes.includes(className)) {
+      classes.push(className)
+      el.setAttribute("class", classes.join(" "))
+    }
+  }
+}
+
+function setNodeId(el, node) {
+  if (node.id != null) {
+    SVG.setProps(el, { "data-sb-id": node.id })
+  }
+  return el
+}
+
+function hideElement(el, hidden) {
+  if (hidden === true) {
+    SVG.setProps(el, {
+      visibility: "hidden",
+      "aria-hidden": "true",
+    })
+  }
+  return el
+}
+
+function isNodeHidden(node) {
+  if (node.isBlock) {
+    return node.hidden === true
+  }
+  if (node.isGlow) {
+    return isNodeHidden(node.child)
+  }
+  if (node.isScript) {
+    return node.blocks.length > 0 && node.blocks.every(isNodeHidden)
+  }
+  return false
+}
+
+function elementsWithAttribute(root, attribute) {
+  if (root.querySelectorAll) {
+    return root.querySelectorAll(`[${attribute}]`)
+  }
+  const results = []
+  const walk = el => {
+    if (!el || typeof el !== "object") {
+      return
+    }
+    if (el.getAttribute && el.getAttribute(attribute) != null) {
+      results.push(el)
+    }
+    for (const child of el.childNodes || el.children || []) {
+      walk(child)
+    }
+  }
+  walk(root)
+  return results
+}
+
+function firstElementChild(el) {
+  if (!el) {
+    return null
+  }
+  if (el.firstElementChild) {
+    return el.firstElementChild
+  }
+  for (const child of el.childNodes || el.children || []) {
+    if (child && child.tagName) {
+      return child
+    }
+  }
+  return null
+}
+
+function elementsWithClass(root, className) {
+  if (root.querySelectorAll) {
+    return root.querySelectorAll(`.${className}`)
+  }
+  const results = []
+  const walk = el => {
+    if (!el || typeof el !== "object") {
+      return
+    }
+    const classes = el.classList && el.classList._c
+      ? el.classList._c
+      : typeof el.getAttribute === "function"
+        ? (el.getAttribute("class") || "").split(/\s+/)
+        : []
+    if (classes.includes(className)) {
+      results.push(el)
+    }
+    for (const child of el.childNodes || el.children || []) {
+      walk(child)
+    }
+  }
+  walk(root)
+  return results
+}
+
 // Per-extension menu registration (menus stored during registerExtension).
 const extensionMenus = {}
 
@@ -38,8 +142,13 @@ export function unregisterExtensionMenus(extId) {
 }
 
 export class LabelView {
-  constructor(label) {
+  constructor(label, options) {
     Object.assign(this, label)
+
+    this.fontFamily =
+      typeof options?.fontFamily === "string"
+        ? options.fontFamily.trim() || null
+        : null
 
     this.el = null
     this.height = 12
@@ -64,18 +173,30 @@ export class LabelView {
     const cls = `sb3-${this.cls}`
     this.el = SVG.text(0, 13.1, value, {
       class: `sb3-label ${cls}`,
+      style: this.fontFamily ? `font-family: ${this.fontFamily}` : null,
     })
+
+    const font = /comment-label/.test(this.cls)
+      ? this.fontFamily
+        ? `400 12pt ${this.fontFamily}`
+        : commentFont
+      : this.fontFamily
+        ? `500 12pt ${this.fontFamily}`
+        : defaultFont
 
     let cache = LabelView.metricsCache[cls]
     if (!cache) {
       cache = LabelView.metricsCache[cls] = Object.create(null)
     }
+    let fontCache = cache[font]
+    if (!fontCache) {
+      fontCache = cache[font] = Object.create(null)
+    }
 
-    if (Object.hasOwnProperty.call(cache, value)) {
-      this.metrics = cache[value]
+    if (Object.hasOwnProperty.call(fontCache, value)) {
+      this.metrics = fontCache[value]
     } else {
-      const font = /comment-label/.test(this.cls) ? commentFont : defaultFont
-      this.metrics = cache[value] = LabelView.measure(value, font)
+      this.metrics = fontCache[value] = LabelView.measure(value, font)
       // TODO: word-spacing? (fortunately it seems to have no effect!)
     }
   }
@@ -203,11 +324,73 @@ export class LineView {
   }
 }
 
+export class MatrixView {
+  constructor(matrix) {
+    Object.assign(this, matrix)
+    this.x = 0
+
+    if (this.rows && this.rows.length > 0) {
+      const numRows = this.rows.length
+      const numCols = this.rows[0].length
+      const cellSpacing = 1
+      const targetHeight = 26
+      const availableHeight = targetHeight - (numRows - 1) * cellSpacing
+      this.cellSize = Math.max(1, Math.floor(availableHeight / numRows))
+      this.width = numCols * (this.cellSize + cellSpacing) - cellSpacing
+      this.height = numRows * (this.cellSize + cellSpacing) - cellSpacing
+    } else {
+      this.width = 0
+      this.height = 0
+      this.cellSize = 0
+    }
+  }
+
+  get isMatrix() {
+    return true
+  }
+
+  measure() {}
+
+  draw(iconStyle, parent) {
+    if (!this.rows || this.rows.length === 0) {
+      return SVG.group([])
+    }
+    const cellSize = this.cellSize
+    const totalCellSize = cellSize + 1
+    const elements = []
+    for (let rowIdx = 0; rowIdx < this.rows.length; rowIdx++) {
+      const row = this.rows[rowIdx]
+      for (let colIdx = 0; colIdx < row.length; colIdx++) {
+        const cell = row[colIdx]
+        const rect = SVG.el("rect", {
+          x: colIdx * totalCellSize,
+          y: rowIdx * totalCellSize,
+          width: cellSize,
+          height: cellSize,
+          rx: 1,
+          ry: 1,
+          "stroke-width": 0,
+        })
+        if (cell === true) {
+          rect.setAttribute("fill", "#FFFFFF")
+        } else {
+          addClass(rect, `sb3-${parent.info.category}`)
+        }
+        elements.push(rect)
+      }
+    }
+    return SVG.group(elements)
+  }
+}
+
 export class InputView {
-  constructor(input) {
+  constructor(input, options) {
     Object.assign(this, input)
     if (input.label) {
-      this.label = newView(input.label)
+      this.label = newView(input.label, options)
+    }
+    if (input.value && input.value.isMatrix) {
+      this.matrixView = new MatrixView(input.value)
     }
     this.isBoolean = this.shape === "boolean"
     this.isDropdown = this.shape === "dropdown"
@@ -223,6 +406,9 @@ export class InputView {
   measure() {
     if (this.hasLabel) {
       this.label.measure()
+    }
+    if (this.matrixView) {
+      this.matrixView.measure()
     }
   }
 
@@ -244,7 +430,13 @@ export class InputView {
     let w
     let label
     let px
-    if (this.isBoolean) {
+    const hasMatrix = !!this.matrixView
+
+    if (hasMatrix) {
+      px = 11
+      w = this.matrixView.width + px + 31
+      this.height = 32
+    } else if (this.isBoolean) {
       w = 48
     } else if (this.isColor) {
       w = 40
@@ -265,7 +457,8 @@ export class InputView {
     }
     this.width = w
 
-    const h = (this.height = 32)
+    const h = this.height || 32
+    this.height = h
 
     const el = InputView.shapes[this.shape](w, h)
     SVG.setProps(el, {
@@ -307,6 +500,13 @@ export class InputView {
     }
 
     const result = SVG.group([el])
+    if (hasMatrix) {
+      const matrixStartX = px
+      const matrixStartY = (h - this.matrixView.height) / 2
+      result.appendChild(
+        SVG.move(matrixStartX, matrixStartY, this.matrixView.draw(iconStyle, parent)),
+      )
+    }
     if (this.hasLabel) {
       result.appendChild(label)
     }
@@ -319,19 +519,30 @@ export class InputView {
       SVG.setProps(arrow, { fill: "#fff" })
       result.appendChild(SVG.move(w - 24, 12.8505114083, arrow))
     }
-    return result
+    return setNodeId(result, this)
   }
 }
 
 class BlockView {
-  constructor(block) {
+  constructor(block, options) {
     Object.assign(this, block)
-    this.children = block.children.map(newView)
-    this.comment = this.comment ? newView(this.comment) : null
+    this.children = block.children.map(child => newView(child, options))
+    this.comment = this.comment ? newView(this.comment, options) : null
     this.isRound = this.isReporter
+
+    // Store the original block for path reference
+    this.block = block
 
     // Avoid accidental mutation
     this.info = { ...block.info }
+    // catHats renders Scratch 3 hat blocks as cat hats without mutating the doc.
+    if (options?.catHats === true || options?.catHats === "scratch3") {
+      if (this.info.shape === "hat") {
+        this.info.shape = "cat"
+      } else if (this.info.shape === "define-hat") {
+        this.info.shape = "define-cat"
+      }
+    }
     if (
       Object.prototype.hasOwnProperty.call(aliasExtensions, this.info.category)
     ) {
@@ -679,20 +890,26 @@ class BlockView {
 
     const group = SVG.group(objects)
 
+    // Path attribute used by the highlight API.
+    if (this.block && this.block.blockPath) {
+      SVG.setProps(group, { "data-block-path": this.block.blockPath })
+    }
+
+    let result = group
     if (this.info.shape === "define-cat") {
       // TODO properly handle this case
       this.height += 16
-      return SVG.group([SVG.move(0, 16, group)]) // Wrap in group to ensure transform is not overridden
+      result = SVG.group([SVG.move(0, 16, group)])
     }
 
-    return group
+    return setNodeId(hideElement(result, this.hidden), this)
   }
 }
 
 export class CommentView {
-  constructor(comment) {
+  constructor(comment, options) {
     Object.assign(this, comment)
-    this.label = newView(comment.label)
+    this.label = newView(comment.label, options)
 
     this.width = null
   }
@@ -717,20 +934,23 @@ export class CommentView {
     const labelEl = this.label.draw(iconStyle)
 
     this.width = this.label.width + 16
-    return SVG.group([
-      SVG.commentLine(this.hasBlock ? CommentView.lineLength : 0, 6),
-      SVG.commentRect(this.width, this.height, {
-        class: "sb3-comment",
-      }),
-      SVG.move(8, 4, labelEl),
-    ])
+    return setNodeId(
+      SVG.group([
+        SVG.commentLine(this.hasBlock ? CommentView.lineLength : 0, 6),
+        SVG.commentRect(this.width, this.height, {
+          class: "sb3-comment",
+        }),
+        SVG.move(8, 4, labelEl),
+      ]),
+      this,
+    )
   }
 }
 
 class GlowView {
-  constructor(glow) {
+  constructor(glow, options) {
     Object.assign(this, glow)
-    this.child = newView(glow.child)
+    this.child = newView(glow.child, options)
 
     this.width = null
     this.height = null
@@ -775,14 +995,17 @@ class GlowView {
     this.height = (c.isBlock && c.firstLine.height) || c.height
 
     // encircle
-    return SVG.group([el, this.drawSelf(iconStyle)])
+    return hideElement(
+      SVG.group([el, this.drawSelf(iconStyle)]),
+      isNodeHidden(c),
+    )
   }
 }
 
 class ScriptView {
-  constructor(script) {
+  constructor(script, options) {
     Object.assign(this, script)
-    this.blocks = script.blocks.map(newView)
+    this.blocks = script.blocks.map(block => newView(block, options))
 
     this.y = 0
   }
@@ -811,7 +1034,8 @@ class ScriptView {
       if (diff === "-") {
         const dw = block.width
         const dh = block.firstLine.height || block.height
-        children.push(SVG.move(x, y + dh / 2 + 1, SVG.strikethroughLine(dw)))
+        const line = hideElement(SVG.strikethroughLine(dw), isNodeHidden(block))
+        children.push(SVG.move(x, y + dh / 2 + 1, line))
         this.width = Math.max(this.width, block.width)
       }
 
@@ -825,7 +1049,7 @@ class ScriptView {
           BlockView.padding[block.info.shape] || BlockView.padding.null
         const cy =
           y - block.height + (line.height - padding[2]) / 2 + padding[2] // ensure hat block comments are attached to middle of solid part
-        const el = comment.draw(iconStyle)
+        const el = hideElement(comment.draw(iconStyle), isNodeHidden(block))
         children.push(SVG.move(cx, cy - comment.height / 2, el))
         this.width = Math.max(this.width, cx + comment.width)
       }
@@ -838,14 +1062,17 @@ class ScriptView {
     if (!inside && lastBlock.isGlow) {
       this.height += 7 // TODO unbreak this
     }
-    return SVG.group(children)
+    return setNodeId(SVG.group(children), this)
   }
 }
 
 class DocumentView {
   constructor(doc, options) {
     Object.assign(this, doc)
-    this.scripts = doc.scripts.map(newView)
+    this.scripts = doc.scripts.map(script => newView(script, options))
+
+    // Store reference to the original document for block lookup
+    this.doc = doc
 
     this.width = null
     this.height = null
@@ -853,6 +1080,10 @@ class DocumentView {
     this.defs = null
     this.scale = options.scale
     this.iconStyle = options.style.replace("scratch3-", "")
+
+    // Maps for highlighting and external ids
+    this.elementMap = new Map()
+    this._idElementMap = new Map()
   }
 
   measure() {
@@ -905,7 +1136,84 @@ class DocumentView {
       }),
     )
     this.el = svg
+    this._buildElementMap()
     return svg
+  }
+
+  /** Build indexes of rendered elements by block path and external id. */
+  _buildElementMap() {
+    if (!this.el) {
+      return
+    }
+    this.elementMap.clear()
+    const blocks = elementsWithAttribute(this.el, "data-block-path")
+    blocks.forEach(el => {
+      const path = el.getAttribute("data-block-path")
+      if (path) {
+        this.elementMap.set(path, { el })
+      }
+    })
+
+    this._idElementMap.clear()
+    const identifiedNodes = elementsWithAttribute(this.el, "data-sb-id")
+    identifiedNodes.forEach(el => {
+      const id = el.getAttribute("data-sb-id")
+      if (id != null && !this._idElementMap.has(id)) {
+        this._idElementMap.set(id, { el })
+      }
+    })
+  }
+
+  getElementByPath(path) {
+    const entry = this.elementMap.get(path)
+    return entry ? entry.el : null
+  }
+
+  getElementById(id) {
+    const entry = this._idElementMap.get(id)
+    return entry ? entry.el : null
+  }
+
+  /**
+   * Highlight a block by its path.
+   * @param {string} path - Block path
+   * @param {Object} options - { blink: boolean }
+   */
+  highlightBlock(path, options = {}) {
+    const el = this.getElementByPath(path)
+    if (!el) {
+      return false
+    }
+    const shapeEl = firstElementChild(el)
+    if (shapeEl) {
+      shapeEl.classList.remove("sb3-highlight")
+      shapeEl.classList.remove("sb3-blink")
+      // Force a reflow so repeated blink animations restart.
+      if (typeof shapeEl.getBBox === "function") {
+        void shapeEl.getBBox()
+      }
+      shapeEl.classList.add("sb3-highlight")
+      if (options.blink) {
+        shapeEl.classList.add("sb3-blink")
+      }
+    }
+    return true
+  }
+
+  clearHighlight(path = null) {
+    const clear = shapeEl => {
+      shapeEl.classList.remove("sb3-highlight")
+      shapeEl.classList.remove("sb3-blink")
+    }
+    if (path) {
+      const el = this.getElementByPath(path)
+      const shapeEl = firstElementChild(el)
+      if (shapeEl) {
+        clear(shapeEl)
+      }
+    } else if (this.el) {
+      elementsWithClass(this.el, "sb3-highlight").forEach(clear)
+    }
   }
 
   /* Export SVG image as XML string */

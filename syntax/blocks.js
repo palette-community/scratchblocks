@@ -42,6 +42,10 @@ export const rtlLanguages = ["ar", "ckb", "fa", "he"]
 
 // List of commands taken from Scratch
 import scratchCommands from "./commands.js"
+import {
+  getDropdowns as getScratchDropdowns,
+  getMakeyMakeySequenceDropdowns,
+} from "./dropdowns.js"
 
 const inputNumberPat = /%([0-9]+)/
 export const inputPat = /(%[a-zA-Z0-9](?:\.[a-zA-Z0-9]+)?)/
@@ -190,8 +194,14 @@ function loadLanguage(code, language) {
 
   language.nativeDropdowns = {}
   Object.keys(language.dropdowns).forEach(name => {
-    const nativeName = language.dropdowns[name]
-    language.nativeDropdowns[nativeName] = name
+    const entry = language.dropdowns[name]
+    // Accept both the generated {value, parents} form and legacy string form.
+    const nativeName = typeof entry === "string" ? entry : entry.value
+    const parents = typeof entry === "string" ? [] : entry.parents || []
+    if (!language.nativeDropdowns[nativeName]) {
+      language.nativeDropdowns[nativeName] = []
+    }
+    language.nativeDropdowns[nativeName].push({ id: name, parents: parents })
   })
 
   // Localized item lists for extension menus (separate from the native
@@ -423,9 +433,301 @@ export const english = {
 allBlocks.forEach(info => {
   english.commands[info.id] = info.spec
 })
-loadLanguages({
-  en: english,
+getScratchDropdowns().forEach(info => {
+  english.dropdowns[info.id] = {
+    value: info.value,
+    parents: info.parents || [],
+  }
 })
+english.dropdowns = {
+  ...english.dropdowns,
+  ...getMakeyMakeySequenceDropdowns(english.dropdowns),
+  "translate.language.am": {
+    value: "Amharic",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ar": {
+    value: "Arabic",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.az": {
+    value: "Azerbaijani",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.eu": {
+    value: "Basque",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.bg": {
+    value: "Bulgarian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ca": {
+    value: "Catalan",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.zh-cn": {
+    value: "Chinese (Simplified)",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.zh-tw": {
+    value: "Chinese (Traditional)",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.hr": {
+    value: "Croatian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.cs": {
+    value: "Czech",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.da": {
+    value: "Danish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.nl": {
+    value: "Dutch",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.en": {
+    value: "English",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.et": {
+    value: "Estonian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.fi": {
+    value: "Finnish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.fr": {
+    value: "French",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.gl": {
+    value: "Galician",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.de": {
+    value: "German",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.el": {
+    value: "Greek",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.he": {
+    value: "Hebrew",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.hu": {
+    value: "Hungarian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.is": {
+    value: "Icelandic",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.id": {
+    value: "Indonesian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ga": {
+    value: "Irish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.it": {
+    value: "Italian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ja": {
+    value: "Japanese",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ko": {
+    value: "Korean",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.lv": {
+    value: "Latvian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.lt": {
+    value: "Lithuanian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.mi": {
+    value: "Maori",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.nb": {
+    value: "Norwegian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.fa": {
+    value: "Persian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.pl": {
+    value: "Polish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.pt": {
+    value: "Portuguese",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ro": {
+    value: "Romanian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.ru": {
+    value: "Russian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.gd": {
+    value: "Scots Gaelic",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.sr": {
+    value: "Serbian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.sk": {
+    value: "Slovak",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.sl": {
+    value: "Slovenian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.es": {
+    value: "Spanish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.sv": {
+    value: "Swedish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.th": {
+    value: "Thai",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.tr": {
+    value: "Turkish",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.uk": {
+    value: "Ukrainian",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.vi": {
+    value: "Vietnamese",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.cy": {
+    value: "Welsh",
+    parents: ["translate.translateBlock"],
+  },
+  "translate.language.zu": {
+    value: "Zulu",
+    parents: ["translate.translateBlock"],
+  },
+  "text2speech.language.ar": {
+    value: "Arabic",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.zh-cn": {
+    value: "Chinese (Mandarin)",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.da": {
+    value: "Danish",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.nl": {
+    value: "Dutch",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.en": {
+    value: "English",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.fr": {
+    value: "French",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.de": {
+    value: "German",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.hi": {
+    value: "Hindi",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.is": {
+    value: "Icelandic",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.it": {
+    value: "Italian",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.ja": {
+    value: "Japanese",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.ko": {
+    value: "Korean",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.nb": {
+    value: "Norwegian",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.pl": {
+    value: "Polish",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.pt-br": {
+    value: "Portuguese (Brazilian)",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.pt": {
+    value: "Portuguese",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.ro": {
+    value: "Romanian",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.ru": {
+    value: "Russian",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.es": {
+    value: "Spanish",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.es-419": {
+    value: "Spanish (Latin American)",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.sv": {
+    value: "Swedish",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.tr": {
+    value: "Turkish",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+  "text2speech.language.cy": {
+    value: "Welsh",
+    parents: ["text2speech.setLanguageBlock"],
+  },
+}
+loadLanguages({ en: english })
 
 /*****************************************************************************/
 
@@ -580,10 +882,74 @@ specialCase("CONTROL_STOP", (_, children, lang) => {
   }
 })
 
+// Narrow block-hash collisions using the values of native dropdown inputs.
+function narrowByNativeDropdowns(collisions, children, languages) {
+  const dropdownValues = []
+  for (const child of children) {
+    if (!child) {
+      continue
+    }
+    const shape = child.shape || ""
+    if (shape.endsWith("dropdown")) {
+      if (child.value != null && typeof child.value !== "object") {
+        dropdownValues.push(child.value)
+      }
+    }
+  }
+  if (!dropdownValues.length) {
+    return collisions
+  }
+
+  const valueEntriesMap = new Map()
+  for (const lang of languages) {
+    for (const val of dropdownValues) {
+      if (lang.nativeDropdowns && Object.prototype.hasOwnProperty.call(lang.nativeDropdowns, val)) {
+        const arr = lang.nativeDropdowns[val]
+        if (arr && arr.length) {
+          if (!valueEntriesMap.has(val)) {
+            valueEntriesMap.set(val, [])
+          }
+          valueEntriesMap.get(val).push(...arr)
+        }
+      }
+    }
+  }
+  if (!valueEntriesMap.size) {
+    return collisions
+  }
+
+  const filtered = collisions.filter(block => {
+    const candidates = [
+      block.id,
+      block.selector && block.selector.replace(/^sb3:/, ""),
+      block.selector,
+    ].filter(Boolean)
+    for (const entries of valueEntriesMap.values()) {
+      for (const entry of entries) {
+        if (!entry) {
+          continue
+        }
+        const parents = Array.isArray(entry.parents) ? entry.parents : []
+        if (parents.some(p => candidates.includes(p))) {
+          return true
+        }
+        if (entry.id && candidates.includes(entry.id)) {
+          return true
+        }
+      }
+    }
+    return false
+  })
+  return filtered.length ? filtered : collisions
+}
+
 export function lookupHash(hash, info, children, languages) {
   for (const lang of languages) {
     if (Object.prototype.hasOwnProperty.call(lang.blocksByHash, hash)) {
-      const collisions = lang.blocksByHash[hash]
+      let collisions = lang.blocksByHash[hash]
+      if (collisions.length > 1) {
+        collisions = narrowByNativeDropdowns(collisions, children, languages)
+      }
       for (let block of collisions) {
         if (
           info.shape === "reporter" &&
@@ -611,10 +977,19 @@ export function lookupHash(hash, info, children, languages) {
   }
 }
 
-export function lookupDropdown(name, languages) {
+export function lookupDropdown(name, parentType, languages) {
   for (const lang of languages) {
-    if (Object.prototype.hasOwnProperty.call(lang.nativeDropdowns, name)) {
-      return lang.nativeDropdowns[name]
+    if (
+      lang.nativeDropdowns &&
+      Object.prototype.hasOwnProperty.call(lang.nativeDropdowns, name)
+    ) {
+      const objs = lang.nativeDropdowns[name]
+      for (const entry of objs) {
+        const parents = Array.isArray(entry.parents) ? entry.parents : []
+        if (parents.includes(parentType)) {
+          return entry.id
+        }
+      }
     }
   }
 }

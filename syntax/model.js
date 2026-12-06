@@ -30,6 +30,22 @@ function prettyPrintDiff(text) {
     .join("\n")
 }
 
+// Compute display width of a string, counting common CJK / fullwidth
+// characters as width 2 so alignment in mixed-language text looks correct.
+function displayWidth(str) {
+  if (!str) {
+    return 0
+  }
+  str = String(str)
+  let w = 0
+  const wideRe =
+    /[\u2E80-\u2EFF\u2F00-\u2FDF\u3000-\u303F\u3040-\u309F\u30A0-\u30FF\u4E00-\u9FFF\uFF00-\uFFEF]/u
+  for (const ch of str) {
+    w += wideRe.test(ch) ? 2 : 1
+  }
+  return w
+}
+
 import {
   parseSpec,
   inputPat,
@@ -104,8 +120,42 @@ export class Icon {
 // Extra icons registered at runtime (e.g. extension image arguments).
 Icon.extraIcons = {}
 
+export class Matrix {
+  constructor(rows) {
+    const inputRows = Array.isArray(rows) ? rows : []
+    this.rows = inputRows.map(row => (Array.isArray(row) ? row.slice() : [row]))
+    const maxLen = this.rows.reduce((m, r) => Math.max(m, r.length), 0)
+    for (let i = 0; i < this.rows.length; i++) {
+      const r = this.rows[i]
+      while (r.length < maxLen) {
+        r.push(false)
+      }
+    }
+  }
+
+  get isMatrix() {
+    return true
+  }
+
+  stringify() {
+    return this._stringify()
+  }
+
+  _stringify() {
+    const rowStrings = this.rows.map(row =>
+      row.map(cell => (cell ? "1" : "0")).join(""),
+    )
+    return `{${rowStrings.join(",")}}`
+  }
+
+  translate() {
+    // Matrix doesn't need translation
+  }
+}
+
 export class Input {
   constructor(shape, value, menu) {
+    this.id = null
     this.shape = shape
     this.value = value
     this.menu = menu || null
@@ -116,13 +166,21 @@ export class Input {
     this.isInset =
       shape === "boolean" || shape === "stack" || shape === "reporter"
     this.isColor = shape === "color"
+    this.isMatrix = shape === "matrix"
     this.hasArrow = shape === "dropdown" || shape === "number-dropdown"
     this.isDarker =
       shape === "boolean" || shape === "stack" || shape === "dropdown"
     this.isSquare =
       shape === "string" || shape === "color" || shape === "dropdown"
 
-    this.hasLabel = !(this.isColor || this.isInset)
+    // A Matrix value is rendered as a grid, not a text label.
+    const isMatrixValue = value && typeof value === "object" && value.isMatrix
+    this.hasLabel = !(
+      this.isColor ||
+      this.isInset ||
+      this.isMatrix ||
+      isMatrixValue
+    )
     this.label = this.hasLabel
       ? new Label(value, `literal-${this.shape}`)
       : null
@@ -132,15 +190,28 @@ export class Input {
     return true
   }
 
-  stringify() {
-    return this._stringify()
+  stringify(parentPrefix = "") {
+    return this._stringify(parentPrefix)
   }
 
-  _stringify() {
+  _stringify(parentPrefix = "") {
     if (this.isColor) {
       assert(this.value[0] === "#")
       return `[${this.value}]`
     }
+
+    // Matrix values render as an aligned grid inside a dropdown-shaped input.
+    if (this.value && typeof this.value === "object" && this.value.isMatrix) {
+      const matrixStr = this.value._stringify()
+      const indentSpaces = Math.max(0, displayWidth(parentPrefix) + 2)
+      const indent = " ".repeat(indentSpaces)
+      const parts = matrixStr.slice(1, -1).split(",")
+      const formattedMatrix = parts
+        .map((part, index) => (index === 0 ? part : `\n${indent}${part}`))
+        .join(",")
+      return `({${formattedMatrix}} v)`
+    }
+
     // Order sensitive; see #439
     let text = this.value ? String(this.value) : ""
     if (this.isSquare) {
@@ -168,12 +239,21 @@ export class Input {
 
   translate(lang) {
     if (this.hasArrow) {
-      const value = this.menu || this.value
+      // Matrix values are not translated.
+      if (this.value && typeof this.value === "object" && this.value.isMatrix) {
+        return
+      }
+      // Native dropdowns: parse() resolved the raw option to a menu id via
+      // lookupDropdown(); localize it through the generated locale table.
+      if (this.menu && lang && lang.dropdowns && lang.dropdowns[this.menu]) {
+        this.value = lang.dropdowns[this.menu].value
+        this.label = new Label(this.value, `literal-${this.shape}`)
+        return
+      }
       // Extension dropdowns (registered via registerExtensionMenus): the
       // parser leaves the option as written in the source, so localize it
       // here by looking the raw value up in the language's extension menus.
-      // Native dropdowns were already resolved to their menu name by
-      // lookupDropdown() at parse time and stay untouched.
+      const value = this.value
       const menus = lang && lang.extensionMenus
       if (menus) {
         for (const menuName in menus) {
@@ -196,10 +276,14 @@ export class Input {
 export class Block {
   constructor(info, children, comment) {
     assert(info)
+    this.id = null
     this.info = { ...info }
     this.children = children
     this.comment = comment || null
     this.diff = null
+
+    // Block path for identification (e.g., "1.2.1").
+    this.blockPath = null
 
     const shape = this.info.shape
     this.isHat =
@@ -236,6 +320,7 @@ export class Block {
   _stringify(extras) {
     let firstInput = null
     let checkAlias = false
+    let currentLinePrefix = ""
     let text = this.children
       .map((child, i, arr) => {
         if (child.isIcon) {
@@ -245,15 +330,27 @@ export class Block {
           firstInput = child
         }
         if (child.isScript) {
+          currentLinePrefix = ""
           return child.isEmpty ? "\n" : `\n${indent(child._stringify())}\n`
         }
         let next = arr[i + 1]
         next = next && next.name === "loopArrow" ? arr[i + 2] : next
         const needsSpace = !(next && next.isScript)
+        // Inputs receive the current line prefix so matrix values can align
+        // their rows under the opening "({".
+        const childStr = child.isInput
+          ? child._stringify(currentLinePrefix)
+          : child._stringify()
         // An Icon whose _stringify() is empty (extension IMAGE arguments)
         // must contribute nothing at all — appending the separator anyway
         // produced a visible double space between the surrounding labels.
-        const childText = child._stringify().trim()
+        const childText = childStr.trim()
+        if (!childStr.includes("\n")) {
+          currentLinePrefix += childText + " "
+        } else {
+          const lines = childStr.split("\n")
+          currentLinePrefix = lines[lines.length - 1].trim() + " "
+        }
         return childText + (childText && needsSpace ? " " : "")
       })
       .join("")
@@ -423,6 +520,7 @@ export class Block {
 
 export class Comment {
   constructor(value, hasBlock) {
+    this.id = null
     this.label = new Label(value, "comment-label")
     this.width = null
     this.hasBlock = hasBlock
@@ -476,9 +574,12 @@ export class Glow {
 
 export class Script {
   constructor(blocks) {
+    this.id = null
     this.blocks = blocks
     this.isEmpty = !blocks.length
     this.isFinal = !this.isEmpty && blocks[blocks.length - 1].isFinal
+    // Script index for block path generation (1-based).
+    this.scriptIndex = null
   }
   get isScript() {
     return true
@@ -522,6 +623,8 @@ export class Script {
 export class Document {
   constructor(scripts) {
     this.scripts = scripts
+    // Map of blockPath -> Block for quick lookup.
+    this.blockMap = new Map()
   }
 
   stringify() {
@@ -530,5 +633,14 @@ export class Document {
 
   translate(lang) {
     this.scripts.forEach(script => script.translate(lang))
+  }
+
+  /**
+   * Get a block by its path (e.g., "1.2.1").
+   * @param {string} path - The block path
+   * @returns {Block|null}
+   */
+  getBlockByPath(path) {
+    return this.blockMap.get(path) || null
   }
 }

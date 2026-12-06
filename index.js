@@ -67,6 +67,44 @@ export default function (window) {
 
   /*****************************************************************************/
 
+  /*** Highlight API ***/
+
+  function highlightBlock(view, path, options = {}) {
+    if (view && typeof view.highlightBlock === "function") {
+      return view.highlightBlock(path, options)
+    }
+    return false
+  }
+
+  function clearHighlight(view, path = null) {
+    if (view && typeof view.clearHighlight === "function") {
+      view.clearHighlight(path)
+    }
+  }
+
+  function getBlockByPath(doc, path) {
+    if (doc && typeof doc.getBlockByPath === "function") {
+      return doc.getBlockByPath(path)
+    }
+    return null
+  }
+
+  function getElementByPath(view, path) {
+    if (view && typeof view.getElementByPath === "function") {
+      return view.getElementByPath(path)
+    }
+    return null
+  }
+
+  function getElementById(view, id) {
+    if (view && typeof view.getElementById === "function") {
+      return view.getElementById(id)
+    }
+    return null
+  }
+
+  /*****************************************************************************/
+
   /*** Render ***/
 
   // read code from a DOM element
@@ -173,5 +211,12 @@ export default function (window) {
     renderMatching: renderMatching,
 
     appendStyles: appendStyles,
+
+    // Highlight API
+    highlightBlock: highlightBlock,
+    clearHighlight: clearHighlight,
+    getBlockByPath: getBlockByPath,
+    getElementByPath: getElementByPath,
+    getElementById: getElementById,
   }
 }
