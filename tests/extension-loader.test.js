@@ -181,12 +181,12 @@ describe("extension rendering is native", () => {
     scratch3.init(makeFakeWindow())
   })
 
-  test("extension blocks get the line and sb3-extension class without a fake icon", () => {
+  test("extension blocks without an icon get neither an icon nor a category line", () => {
     const doc = parseDoc("when trigger fires :: hat")
     const view = scratch3.newView(doc, { scale: 1, style: "scratch3" })
     const svg = view.render()
     const classes = collectClassNames(svg)
-    expect(classes).toContain("sb3-extension-line")
+    expect(classes).not.toContain("sb3-extension-line")
     expect(classes).toContain("sb3-extension")
     const hrefs = collectAttr(svg, "href")
     expect(hrefs).not.toContain("#sb3-twfeatBlock")
@@ -208,6 +208,7 @@ describe("extension rendering is native", () => {
     const doc = parseDoc("icon block :: stack")
     const svg = scratch3.newView(doc, { scale: 1, style: "scratch3" }).render()
     expect(collectAttr(svg, "href")).toContain("#sb3-iconfeatBlock")
+    expect(collectClassNames(svg)).toContain("sb3-extension-line")
     unregisterExtension("iconfeat")
   })
 
