@@ -552,10 +552,11 @@ class BlockView {
       this.info.category = aliasExtensions[this.info.category]
     }
     if (Object.prototype.hasOwnProperty.call(extensions, this.info.category)) {
+      const iconName = `${this.info.category}Block`
       this.children.unshift(new LineView())
-      this.children.unshift(
-        new IconView({ name: this.info.category + "Block" }),
-      )
+      if (Object.prototype.hasOwnProperty.call(IconView.icons, iconName)) {
+        this.children.unshift(new IconView({ name: iconName }))
+      }
       this.info.category = "extension"
     }
 

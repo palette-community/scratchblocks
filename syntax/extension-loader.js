@@ -13,13 +13,6 @@ import {
   unregisterExtensionMenus,
 } from "../scratch3/blocks.js"
 
-// Generic puzzle-piece icon used when an extension ships no icon of its own.
-const DEFAULT_EXTENSION_ICON_URI =
-  "data:image/svg+xml," +
-  encodeURIComponent(
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40"><path fill="#fff" d="M13 4c-5 0-9 4-9 9s4 9 9 9h2v-6h-2c-1.7 0-3-1.3-3-3s1.3-3 3-3h14c1.7 0 3 1.3 3 3s-1.3 3-3 3h-2v6h2c5 0 9-4 9-9s-4-9-9-9h-6V0h-4v4h-4z"/></svg>`,
-  )
-
 const registeredExtensions = {}
 
 /**
@@ -223,7 +216,8 @@ export function registerExtension(snapshot) {
     registerExtensionMenus(extId, snapshot.menus)
   }
 
-  // 3. The extension's own icon (left of every block it renders).
+  // 3. Register the extension's own icon only when it actually ships one.
+  //    Renderers decide from IconView.icons whether to draw an icon at all.
   const blockIcon = snapshot.blocks
     .map(b => b.blockIconURI)
     .find(uri => uri && uri.startsWith("data:"))
@@ -233,14 +227,8 @@ export function registerExtension(snapshot) {
       height: 40,
       dataURI: blockIcon,
     })
-  } else {
-    registerExtensionIcon(`${extId}Block`, {
-      width: 40,
-      height: 40,
-      dataURI: DEFAULT_EXTENSION_ICON_URI,
-    })
+    registeredExtensions[extId].iconNames.push(`${extId}Block`)
   }
-  registeredExtensions[extId].iconNames.push(`${extId}Block`)
 
   // 4. Blocks become native commands.
   for (const block of snapshot.blocks) {
@@ -320,5 +308,10 @@ export function unregisterExtension(extId) {
     unregisterExtensionIcon(iconName)
   }
   unregisterExtensionMenus(extId)
+  // These two registries are global. Leaving the extension behind makes
+  // later blocks use the extension rendering hook with stale colors/icons.
+  if (extensions[extId] === extId) delete extensions[extId]
+  const categoryIndex = overrideCategories.indexOf(extId)
+  if (categoryIndex >= 0) overrideCategories.splice(categoryIndex, 1)
   delete registeredExtensions[extId]
 }
