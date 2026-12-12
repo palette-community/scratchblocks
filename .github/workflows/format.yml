@@ -1,6 +1,9 @@
 name: Format code
 on: [push, pull_request]
 
+permissions:
+  contents: write
+
 jobs:
   run:
     name: Format code
@@ -25,8 +28,13 @@ jobs:
       - name: Prettier
         run: npm run fmt
 
+      - name: Check formatting
+        if: github.event_name == 'pull_request'
+        run: git diff --exit-code
+
       - name: Commit
+        if: github.event_name == 'push'
         uses: stefanzweifel/git-auto-commit-action@v7
         with:
           commit_message: "Format code using Prettier"
-          branch: ${{ github.head_ref }}
+          branch: ${{ github.ref_name }}
