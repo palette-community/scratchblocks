@@ -24,6 +24,10 @@ const {
   iconName,
 } = style
 
+function shouldUseCustomColors(info, iconStyle) {
+  return info.category !== "extension" || iconStyle !== "high-contrast"
+}
+
 // Per-extension menu registration (menus stored during registerExtension).
 const extensionMenus = {}
 
@@ -241,6 +245,7 @@ export class InputView {
   }
 
   draw(iconStyle, parent) {
+    const useCustomColors = shouldUseCustomColors(parent.info, iconStyle)
     let w
     let label
     let px
@@ -280,7 +285,7 @@ export class InputView {
       })
     } else if (this.shape === "dropdown") {
       // custom colors
-      if (parent.info.color1 || parent.info.color) {
+      if (useCustomColors && (parent.info.color1 || parent.info.color)) {
         SVG.setProps(el, {
           style: `fill:${parent.info.color1 || parent.info.color};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.2)"};`,
         })
@@ -289,7 +294,7 @@ export class InputView {
       el.classList.add(`sb3-${parent.info.category}-alt`)
 
       // custom colors
-      if (parent.info.color1 || parent.info.color) {
+      if (useCustomColors && (parent.info.color1 || parent.info.color)) {
         SVG.setProps(el, {
           style: `fill:${parent.info.color2 || "rgba(0, 0, 0, 0.1)"};stroke:${parent.info.color3 || "rgba(0, 0, 0, 0.15)"};`,
         })
@@ -299,7 +304,7 @@ export class InputView {
       el.classList.add(`sb3-${parent.info.category}-dark`)
 
       // custom colors
-      if (parent.info.color3 || parent.info.color) {
+      if (useCustomColors && (parent.info.color3 || parent.info.color)) {
         SVG.setProps(el, {
           style: `fill:${parent.info.color3 || "rgba(0, 0, 0, 0.15)"};`,
         })
@@ -387,8 +392,11 @@ class BlockView {
   }
 
   drawSelf(iconStyle, w, h, lines) {
-    const bodyColor = this.info.color1 || this.info.color
-    const bodyStroke = this.info.color3 || null
+    const useCustomColors = shouldUseCustomColors(this.info, iconStyle)
+    const bodyColor = useCustomColors
+      ? this.info.color1 || this.info.color
+      : null
+    const bodyStroke = useCustomColors ? this.info.color3 || null : null
     let styleStr = ""
     if (bodyColor) {
       styleStr += `fill:${bodyColor};`

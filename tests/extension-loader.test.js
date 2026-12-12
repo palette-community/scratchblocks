@@ -20,6 +20,9 @@ const SNAPSHOT = {
       text: "do something with %1",
       args: [{ name: "X", type: "string" }],
       isTerminal: false,
+      color1: "#123456",
+      color2: "#234567",
+      color3: "#345678",
     },
     {
       opcode: "getValue",
@@ -34,6 +37,9 @@ const SNAPSHOT = {
       text: "is %1 valid?",
       args: [{ name: "THING", type: "boolean" }],
       isTerminal: false,
+      color1: "#123456",
+      color2: "#234567",
+      color3: "#345678",
     },
     {
       opcode: "whenTrigger",
@@ -63,6 +69,9 @@ const SNAPSHOT = {
       text: "pick %1",
       args: [{ name: "SHAPE", type: "string", menu: "shapes" }],
       isTerminal: false,
+      color1: "#123456",
+      color2: "#234567",
+      color3: "#345678",
     },
     {
       opcode: "count",
@@ -192,6 +201,48 @@ describe("extension rendering is native", () => {
     expect(hrefs).toContain("#sb3-twfeatBlock")
     // the icon def is injected into <defs>
     expect(collectAttr(svg, "id")).toContain("sb3-twfeatBlock")
+  })
+
+  test("high contrast uses theme colors for extensions", () => {
+    const normal = scratch3
+      .newView(parseDoc("do something with [x] :: stack"), {
+        scale: 1,
+        style: "scratch3",
+      })
+      .render()
+    expect(collectAttr(normal, "style").join(" ")).toContain("#123456")
+
+    const highContrast = scratch3
+      .newView(parseDoc("do something with [x] :: stack"), {
+        scale: 1,
+        style: "scratch3-high-contrast",
+      })
+      .render()
+    expect(collectClassNames(highContrast)).toContain("sb3-extension")
+    expect(collectAttr(highContrast, "style").join(" ")).not.toMatch(
+      /#(?:123456|234567|345678)/,
+    )
+
+    const dropdown = scratch3
+      .newView(parseDoc("pick [triangle v] :: stack"), {
+        scale: 1,
+        style: "scratch3-high-contrast",
+      })
+      .render()
+    expect(collectAttr(dropdown, "style").join(" ")).not.toMatch(
+      /#(?:123456|234567|345678)/,
+    )
+
+    const boolean = scratch3
+      .newView(parseDoc("is <> valid? :: boolean"), {
+        scale: 1,
+        style: "scratch3-high-contrast",
+      })
+      .render()
+    expect(collectClassNames(boolean)).toContain("sb3-extension-dark")
+    expect(collectAttr(boolean, "style").join(" ")).not.toMatch(
+      /#(?:123456|234567|345678)/,
+    )
   })
 
   test("custom images and branch icons get defs and render", () => {
