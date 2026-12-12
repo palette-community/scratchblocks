@@ -1,0 +1,59 @@
+name: Deploy demo to Pages
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build demo bundles
+        run: npm run build
+
+      - name: Stage demo
+        run: |
+          mkdir -p pages
+          cp index.html e2e.html index.css index.js README.md README.zh-CN.md demo-extension-loader.js pages/
+          cp -r build pages/
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload demo
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: pages
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy to Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
