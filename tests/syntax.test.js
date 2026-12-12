@@ -906,8 +906,8 @@ describe("translate", () => {
   test("translates stop block: en -> ja", () => {
     const b = parseBlock("stop [all v]")
     b.translate(allLanguages.ja)
-    // Note: currently we don't translate dropdown menu contents.
-    expect(b.stringify()).toEqual("[all v]")
+    // Native dropdown contents are translated now (scratchblocks-plus port).
+    expect(b.stringify()).toEqual("[すべてを止める v]")
   })
 
   test("#549: comments are translated no-op", () => {

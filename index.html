@@ -1,325 +1,741 @@
-<!DOCTYPE html>
-<meta charset="utf8">
-<meta name=viewport content="width=device-width, initial-scale=1">
-<title>scratchblocks dev</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>scratchblocks demo</title>
 
-<meta name=description content="Use scratchblocks to write pictures of Scratch scripts in forum posts.">
+    <meta name="description" content="Use scratchblocks to write pictures of Scratch scripts in forum posts." />
 
-<!--
-<link rel=stylesheet href="https://fonts.googleapis.com/css?family=Noto+Sans:400,700">
--->
-<link rel=stylesheet href="index.css">
+    <link rel="stylesheet" href="//fonts.googleapis.com/css?family=Noto+Sans:400,700" />
+    <link rel="stylesheet" href="//fonts.googleapis.com/css?family=JetBrains+Mono" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.css" />
+    <link rel="stylesheet" href="index.css" />
 
-<style>
-#preview > svg {
-  display: block;
-  margin-bottom: 20px;
-}
-#preview:before {
-  position: relative;
-  left: 1px;
-  min-width: 695px;
-  min-height: 842px;
-  z-index: 1;
-  transform: scale(0.66666);
-  transform-origin: 0 0;
-}
-.cmp #preview:before,
-.diff #preview:before {
-  position: absolute;
-  display: block;
-  content: "";
-  background: url(screenshot.png) no-repeat -2px -3px;
-}
-.cmp.diff #preview:before {
-  -webkit-filter: invert(100%) opacity(50%);
-}
-.diff #preview:before {
-  -webkit-filter: opacity(50%);
-}
-.cmp img {
-  display: none;
-}
-body {
-  background: #dddede;
-}
-</style>
+    <meta name="darkreader-lock" />
+  </head>
+  <body>
+    <h1>
+      <div id="title">
+        <a href="index.html">scratchblocks</a>
+        <span class="author">v3.7.1 • palette-community fork</span>
+      </div>
+      <span>
+        <a target="_blank" href="README.md">help</a>
+        <a href="https://github.com/palette-community/scratchblocks">github</a>
+        
+        <a href="e2e.html" id="translate-link"><b>extensions</b></a>
+        <button id="format-btn">format code</button>
+        <button id="extension-btn">load extension</button>
+      </span>
+    </h1>
 
-<!---------------------------------------------------------------------------->
+    <dialog id="extension-dialog" aria-labelledby="extension-dialog-title">
+      <div class="dialog-heading">
+        <div>
+          <h2 id="extension-dialog-title">Scratch extensions</h2>
+          <p>Extension block metadata is parsed with scratch-sandbox. Block functions are not run.</p>
+        </div>
+        <button id="extension-close" class="icon-button" aria-label="Close">×</button>
+      </div>
 
-<h1>
-  <a id=title href="/">scratchblocks dev</a>
-  <span>
-    <a target="_blank" href="http://wiki.scratch.mit.edu/wiki/Block_Plugin/Syntax">help</a>
-    <a href="http://github.com/blob8108/scratchblocks2">github</a>
-    <a href="generator/"><b>generate</b></a>
-  </span>
-</h1>
+      <div class="extension-tabs" role="tablist" aria-label="Extension source type">
+        <button type="button" role="tab" aria-selected="true" data-extension-tab="url">URL</button>
+        <button type="button" role="tab" aria-selected="false" data-extension-tab="source">Source code</button>
+      </div>
 
-<div id="side">
-<div>
-  <select id="choose-lang">
-    <option value="">Select language…
-  </select>
+      <section class="extension-input-panel" data-extension-panel="url">
+        <div class="extension-url-heading">
+          <label for="extension-url">Public JavaScript URL</label>
+          <a href="https://extensions.turbowarp.org/" target="_blank" rel="noopener noreferrer">Extension gallery</a>
+        </div>
+        <div class="extension-input-row">
+          <input id="extension-url" type="url" placeholder="https://extensions.turbowarp.org/..." />
+          <button id="extension-add-url" type="button">load</button>
+        </div>
+        <small>The server must allow cross-origin requests.</small>
+      </section>
 
-  <small id=lang-status></small>
-</div>
+      <section class="extension-input-panel hidden" data-extension-panel="source">
+        <label for="extension-source">Extension source</label>
+        <textarea id="extension-source" rows="8" spellcheck="false" placeholder="class MyExtension {&#013;  // ...&#013;}&#013;Scratch.extensions.register(new MyExtension());"></textarea>
+        <button id="extension-add-source" type="button">save and load</button>
+        <small>Source is stored only in this browser and is not added to shared links.</small>
+      </section>
 
-<textarea id="editor"></textarea>
-</div>
+      <p id="extension-message" class="extension-message" aria-live="polite"></p>
+      <h3>Configured extensions</h3>
+      <div id="extension-list" class="extension-list"></div>
+    </dialog>
 
-<pre id="preview" class="blocks"></pre>
+    <div id="side">
+      <div>
+        <select id="choose-style">
+          <option value="scratch2">Scratch 2.0</option>
+          <option value="scratch3" selected>Scratch 3.0</option>
+          <option value="scratch3-high-contrast">Scratch 3.0 (high-contrast)</option>
+        </select>
 
-<!---------------------------------------------------------------------------->
+        <select id="choose-lang">
+          <option value="">Select language…</option>
+        </select>
 
-<script src="build/scratchblocks.min.js"></script>
-<script src="build/translations-all.js"></script>
+        <small id="lang-status"></small>
+      </div>
 
-<script>
-var editor = document.getElementById('editor');
-var exportDropdown;
-var exportSVGLink;
-var exportPNGLink;
+      <div id="editor"></div>
+    </div>
 
-var obj = {};
-extractHash();
+    <pre id="preview" class="blocks"></pre>
 
-editor.addEventListener('input', function(e) {
-  obj.script = editor.value;
-  objUpdated();
-});
+    <a id="export-svg" class="export-link" download="scratchblocks.svg">Export SVG</a>
+    <a id="export-png" class="export-link" download="scratchblocks.png">Export PNG</a>
 
-var chooseLang = document.getElementById('choose-lang');
+    <!---------------------------------------------------------------------------->
 
-var languageCodes = Object.keys(scratchblocks.allLanguages)
-languageCodes.sort()
-languageCodes.forEach(function(code) {
-  if (code === "en") return
-  var option = document.createElement("option")
-  option.value = code
+    <script src="build/scratchblocks.min.js"></script>
+    <script src="build/translations-all.js" charset="utf8"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/6.65.7/codemirror.min.js"></script>
+    <script src="build/scratch-sandbox.js"></script><script src="demo-extension-loader.js"></script>
 
-  var language = scratchblocks.allLanguages[code]
-  option.textContent = language.name && language.altName ? `${language.name} — ${language.altName}` : language.name || language.altName || code
-  chooseLang.appendChild(option)
-})
+    <script>
+      var editor = document.getElementById("editor");
+      var preview = document.getElementById("preview");
+      var exportSVGLink = document.getElementById("export-svg");
+      var exportPNGLink = document.getElementById("export-png");
+      var SOURCE_STORAGE_KEY = "scratchblocks:extension-sources:v1";
+      var COMPATIBILITY_URL_STORAGE_KEY = "scratchblocks:extension-compatibility-urls:v1";
 
-var incompleteLangs = [];
-var newOnlyLangs = [];
-[].slice.apply(chooseLang.options).forEach(function(el) {
-  var text = el.textContent;
-  if (/\*/.test(text)) incompleteLangs.push(el.value);
-  if (/\†/.test(text)) newOnlyLangs.push(el.value);
-});
+      var obj = {
+        style: "scratch3",
+        extensions: [],
+      };
+      extractHash();
 
-var langStatus = document.createTextNode("");
-document.getElementById('lang-status').appendChild(langStatus);
+      var codeMirror = CodeMirror(editor, {
+        value: obj.script || "",
+        //mode: "scratch",
 
-chooseLang.addEventListener('change', function(e) {
-  obj.lang = chooseLang.value;
-  console.log(obj);
-  objUpdated();
-});
+        indentUnit: 2,
+        tabSize: 2,
+        indentWithTabs: true,
 
+        lineNumbers: false,
 
-/* Extract hash from location. Returns true if changed */
-function extractHash() {
-  var newObj = decodeHash();
-  if (!newObj || !newObj.script) {
-    newObj = {
-      script: "",
-      lang: obj.lang,
-    };
-  }
+        autofocus: true,
 
-  if (newObj.lang !== obj.lang || newObj.script !== obj.script) {
-    obj = newObj;
-    return true;
-  }
-  return false;
-}
+        cursorHeight: 1,
 
-function decodeHash() {
-  var hash = location.href.split('#')[1];
-  if (!hash) return;
+        placeholder: ". . .",
 
-  if (!/^\?/.test(hash)) {
-    return {
-      script: decodeURIComponent(hash),
-    };
-  } else {
-    var newObj = {};
-    var parts = hash.slice(1).split('&');
-    parts.forEach(function(part) {
-      var match = /^(.*)=(.*)$/.exec(part);
-      if (!match) return;
-      var key = decodeURIComponent(match[1]);
-      var value = decodeURIComponent(match[2]);
-      if (key === "lang" || key === "script") {
-        newObj[key] = value;
-      }
-    });
-    return newObj;
-  }
-}
-
-function download(filename, content) {
-  const elem = document.createElement("a");
-  elem.hidden = true;
-  elem.download = filename;
-  elem.href = content;
-  document.body.appendChild(elem);
-  elem.click();
-  document.body.removeChild(elem);
-}
-
-function objUpdated() {
-  // set hash
-  if (obj.lang) {
-    location.hash = ('#?lang=' + encodeURIComponent(obj.lang) +
-                     '&script='+encodeURIComponent(obj.script));
-  } else if (obj.script) {
-    location.hash = '#'+encodeURIComponent(obj.script);
-  } else {
-    if (!(location.hash == '' || location.hash == '#')) {
-      location.hash = '#';
-    }
-  }
-  // TODO: don't spam history on every keypress!
-
-  /*
-  // renderMatching API example
-  preview.innerHTML = obj.script;
-  scratchblocks.renderMatching('pre.blocks', {
-    languages: ['en', obj.lang],
-    render: function(doc, cb) {
-      doc.render(function(svg) {
-        var el = document.createElement('div');
-        el.appendChild(svg);
-
-        var link = exportSVGLink = document.createElement('a');
-        exportLink.href = scratchblocks.exportSVG(svg);
-        exportLink.setAttribute('download', 'scratchblocks.svg');
-        exportLink.textContent = "Export SVG";
-        exportLink.className = 'export-link';
-        var p = document.createElement('p');
-        p.appendChild(exportLink);
-        el.appendChild(p);
-
-        cb(el);
+        // viewportMargin: 'Infinity',
       });
-    },
-  });
-  */
+      // codeMirror.setCursor(codeMirror.getValue().length);
 
-  var doc = window.doc = scratchblocks.parse(obj.script, {
-    languages: obj.lang ? ['en', obj.lang] : ['en'],
-  });
+      // Debounces a function, pulled out of Underscore.js
+      function debounce(func, wait, immediate) {
+        var timeout, result;
+        return function () {
+          var context = this,
+            args = arguments;
+          var later = function () {
+            timeout = null;
+            if (!immediate) result = func.apply(context, args);
+          };
+          var callNow = immediate && !timeout;
+          clearTimeout(timeout);
+          timeout = setTimeout(later, wait);
+          if (callNow) result = func.apply(context, args);
+          return result;
+        };
+      }
+      codeMirror.on(
+        "change",
+        debounce(
+          function () {
+            obj.script = codeMirror.getValue();
+            objUpdated();
+          },
+          250,
+          false,
+        ),
+      );
 
-  // doc.translate(scratchblocks.allLanguages['de']);
+      var onResize = function () {
+        codeMirror.setSize(editor.clientWidth, editor.clientHeight);
+      };
+      window.addEventListener("resize", onResize);
+      onResize();
 
-  // var doc = window.doc = scratchblocks.fromJSON({
-  //   scripts: eval(obj.script),
-  // });
+      document.getElementById("format-btn").addEventListener("click", function () {
+        var formatted = window.doc.stringify();
+        codeMirror.setValue(formatted);
+      });
 
-  console.log(scratchblocks.stringify(doc));
-  var docView3HighContrast = scratchblocks.newView(doc, {
-    style: "scratch3-high-contrast",
-    scale: 0.675
-  });
-  var docView3 = scratchblocks.newView(doc, {
-    style: "scratch3",
-    scale: 0.675
-  });
-  var docView2 = scratchblocks.newView(doc, {
-    style: "scratch2",
-    scale: 1
-  });
-  var svg3HighContrast = docView3HighContrast.render();
-  var svg3 = docView3.render();
-  var svg2 = docView2.render();
-  preview.innerHTML = "";
-  preview.appendChild(svg3HighContrast);
-  preview.appendChild(svg3);
-  preview.appendChild(svg2);
-  svg3HighContrast.classList.add("scratch3");
-  svg3.classList.add("scratch3")
-  // Need to add manually if calling View#render (folks, this is why you shouldn't use private API!)
-  svg3HighContrast.classList.add("scratchblocks-style-scratch3-high-contrast")
-  svg3.classList.add("scratchblocks-style-scratch3")
+      var chooseLang = document.getElementById("choose-lang");
 
-  const getSelectedView = () => {
-    switch (exportDropdown.value) {
-      case "3-high-contrast":
-        return docView3HighContrast;
-      case "2":
-        return docView2;
-      default:
-        return docView3;
-    }
-  }
+      var languageCodes = Object.keys(scratchblocks.allLanguages);
+      languageCodes.sort();
+      languageCodes.forEach(function (code) {
+        if (code === "en") return;
+        var option = document.createElement("option");
+        option.value = code;
 
-  // add export link
-  setTimeout(function() {
-    if (!exportSVGLink) exportSVGLink = document.createElement('a');
-    exportSVGLink.onclick = () => download("scratchblocks.svg", getSelectedView().exportSVG());
-    exportSVGLink.textContent = "Export SVG";
-    exportSVGLink.className = 'export-link';
-    if (!exportSVGLink.isConnected) document.body.appendChild(exportSVGLink);
+        var language = scratchblocks.allLanguages[code];
+        option.textContent =
+          language.name && language.altName
+            ? language.name + " — " + language.altName
+            : language.name || language.altName || code;
+        chooseLang.appendChild(option);
+      });
 
-    if (!exportPNGLink) exportPNGLink = document.createElement('a');
-    exportPNGLink.onclick = () => getSelectedView().exportPNG((url) => download("scratchblocks.png", url));
-    exportPNGLink.textContent = "Export PNG";
-    exportPNGLink.className = 'export-link';
-    if (!exportPNGLink.isConnected) document.body.appendChild(exportPNGLink);
+      var langStatus = document.getElementById("lang-status");
 
-    if (!exportDropdown) {
-      exportDropdown = document.createElement("select");
-      exportDropdown.appendChild(Object.assign(document.createElement("option"), {
-        label: "3.0 (original)",
-        value: "3",
-        selected: true,
-      }));
-      exportDropdown.appendChild(Object.assign(document.createElement("option"), {
-        label: "3.0 (high contrast)",
-        value: "3-high-contrast",
-      }));
-      exportDropdown.appendChild(Object.assign(document.createElement("option"), {
-        label: "2.0",
-        value: "2",
-      }));
-      exportDropdown.className = 'export-link';
-    }
-    if (!exportDropdown.isConnected) document.body.appendChild(exportDropdown);
-  }, 0);
+      chooseLang.addEventListener("change", function (e) {
+        if (obj.lang === chooseLang.value) return;
+        obj.lang = chooseLang.value;
+        objUpdated();
+        renderExtensionList();
+      });
 
-  // update language dropdown
-  var lang = scratchblocks.allLanguages[obj.lang]
-  langStatus.textContent = lang ? `${lang.percentTranslated}%` : "";
-}
+      var chooseStyle = document.getElementById("choose-style");
 
-setInterval(function() {
-  if (extractHash()) {
-    updatedFromHash();
-  }
-}, 200);
+      chooseStyle.addEventListener("change", function (e) {
+        if (obj.style === chooseStyle.value) return;
+        obj.style = chooseStyle.value;
+        objUpdated();
+      });
 
-function updatedFromHash() {
-  editor.value = obj.script;
-  objUpdated();
-  chooseLang.value = obj.lang || "";
-}
+      /* Extract hash from location. Returns true if changed */
+      function extractHash() {
+        var newObj = decodeHash();
+        if (!newObj) {
+          newObj = {
+            script: "",
+            lang: "",
+            extensions: [],
+          };
+        }
 
-updatedFromHash();
+        newObj.script = newObj.script || "";
+        newObj.style = newObj.style || obj.style || "scratch3";
+        newObj.lang = newObj.lang || "";
+        newObj.extensions = newObj.extensions || [];
 
-</script>
+        if (
+          newObj.lang !== obj.lang ||
+          newObj.script !== obj.script ||
+          newObj.style !== obj.style ||
+          newObj.extensions.join("\n") !== (obj.extensions || []).join("\n")
+        ) {
+          obj = newObj;
+          return true;
+        }
+        return false;
+      }
 
-<script>
-function showDiff(e) {
-  document.body.classList[e.ctrlKey ? 'add' : 'remove']('cmp');
-  document.body.classList[e.altKey  ? 'add' : 'remove']('diff');
-}
-document.addEventListener('keydown', showDiff);
-document.addEventListener('keyup', showDiff);
+      function decodeHash() {
+        var hash = location.href.split("#")[1];
+        if (!hash) return;
 
-</script>
+        if (!/^\?/.test(hash)) {
+          return {
+            script: decodeURIComponent(hash),
+            extensions: [],
+          };
+        } else {
+          var newObj = { extensions: [] };
+          var parts = hash.slice(1).split("&");
+          parts.forEach(function (part) {
+            var match = /^(.*)=(.*)$/.exec(part);
+            if (!match) return;
+            var key = decodeURIComponent(match[1]);
+            var value = decodeURIComponent(match[2]);
+            if (key === "lang" || key === "script" || key === "style") {
+              newObj[key] = value;
+            } else if (key === "extension") {
+              if (newObj.extensions.indexOf(value) === -1) {
+                newObj.extensions.push(value);
+              }
+            }
+          });
+          return newObj;
+        }
+      }
 
+      function setHash(hash) {
+        if (history && history.replaceState) {
+          history.replaceState("", "", hash);
+        } else {
+          location.hash = hash;
+        }
+      }
+
+      function objUpdated() {
+        var hashParts = [];
+        if (obj.style) hashParts.push("style=" + encodeURIComponent(obj.style));
+        if (obj.lang) hashParts.push("lang=" + encodeURIComponent(obj.lang));
+        (obj.extensions || []).forEach(function (url) {
+          hashParts.push("extension=" + encodeURIComponent(url));
+        });
+        hashParts.push("script=" + encodeURIComponent(obj.script || ""));
+        setHash("#?" + hashParts.join("&"));
+
+        // render code
+        var doc = (window.doc = scratchblocks.parse(obj.script, {
+          languages: obj.lang ? ["en", obj.lang] : ["en"],
+        }));
+        var docView = scratchblocks.newView(doc, {
+          style: obj.style,
+          scale: /^scratch3($|-)/.test(obj.style) ? 0.675 : 1,
+        });
+        var svg = docView.render();
+        svg.classList.add("scratchblocks-style-" + obj.style);
+        preview.innerHTML = "";
+        preview.appendChild(svg);
+
+        exportSVGLink.href = "";
+        exportPNGLink.href = "";
+
+        // add export link
+        setTimeout(function () {
+          exportSVGLink.href = docView.exportSVG();
+
+          docView.exportPNG(function (pngDataURL) {
+            exportPNGLink.href = pngDataURL;
+          }, 3);
+        }, 0);
+
+        // include code in scratchblocks links
+
+        // update language dropdown
+        var lang = scratchblocks.allLanguages[obj.lang];
+        langStatus.textContent = lang ? lang.percentTranslated + "%" : "";
+        if (lang && Object.keys(lang.aliases).length === 0) {
+          var link = document.createElement("a");
+          link.href = "https://github.com/scratchblocks/scratchblocks/edit/master/locales-src/extra_aliases.js";
+          link.textContent = "requires aliases";
+          langStatus.textContent += ", ";
+          langStatus.appendChild(link);
+        }
+      }
+
+      setInterval(function () {
+        if (extractHash()) {
+          updatedFromHash();
+        }
+      }, 200);
+
+      function updatedFromHash() {
+        objUpdated();
+        codeMirror.setValue(obj.script);
+        chooseLang.value = obj.lang || "";
+        chooseStyle.value = obj.style || "";
+        syncURLDescriptors();
+      }
+
+      var extensionDialog = document.getElementById("extension-dialog");
+      var extensionMessage = document.getElementById("extension-message");
+      var extensionList = document.getElementById("extension-list");
+      var extensionStates = Object.create(null);
+      var localSources = readLocalSources();
+      var compatibilityURLs = readCompatibilityURLs();
+      var extensionsInitialized = false;
+
+      function readLocalSources() {
+        try {
+          var parsed = JSON.parse(localStorage.getItem(SOURCE_STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(function (entry) {
+            return entry && typeof entry.key === "string" && typeof entry.source === "string";
+          }).map(function (entry) {
+            return {
+              key: entry.key,
+              source: entry.source,
+              mode: entry.mode === "compatibility" ? "compatibility" : "strict",
+            };
+          });
+        } catch (_error) {
+          return [];
+        }
+      }
+
+      function writeLocalSources() {
+        localStorage.setItem(SOURCE_STORAGE_KEY, JSON.stringify(localSources));
+      }
+
+      function readCompatibilityURLs() {
+        try {
+          var parsed = JSON.parse(localStorage.getItem(COMPATIBILITY_URL_STORAGE_KEY) || "[]");
+          if (!Array.isArray(parsed)) return [];
+          return parsed.filter(function (url) { return typeof url === "string"; });
+        } catch (_error) {
+          return [];
+        }
+      }
+
+      function writeCompatibilityURLs() {
+        localStorage.setItem(COMPATIBILITY_URL_STORAGE_KEY, JSON.stringify(compatibilityURLs));
+      }
+
+      function stateKey(descriptor) {
+        return descriptor.type + ":" + descriptor.key;
+      }
+
+      function ensureDescriptor(descriptor) {
+        var key = stateKey(descriptor);
+        if (!extensionStates[key]) {
+          extensionStates[key] = {
+            descriptor: descriptor,
+            status: "pending",
+            id: null,
+            name: descriptor.type === "url" ? descriptor.url : "Saved source",
+            warnings: [],
+          };
+        } else {
+          extensionStates[key].descriptor = descriptor;
+        }
+        return extensionStates[key];
+      }
+
+      function allDescriptors() {
+        var descriptors = localSources.map(function (entry) {
+          return { type: "source", key: entry.key, source: entry.source, mode: entry.mode };
+        });
+        (obj.extensions || []).forEach(function (url) {
+          descriptors.push({
+            type: "url",
+            key: url,
+            url: url,
+            mode: compatibilityURLs.indexOf(url) === -1 ? "strict" : "compatibility",
+          });
+        });
+        return descriptors;
+      }
+
+      function setExtensionMessage(message, isError) {
+        extensionMessage.textContent = message || "";
+        extensionMessage.classList.toggle("error", Boolean(isError));
+      }
+
+      function renderExtensionList() {
+        extensionList.innerHTML = "";
+        var descriptors = allDescriptors();
+        if (descriptors.length === 0) {
+          var empty = document.createElement("p");
+          empty.className = "extension-empty";
+          empty.textContent = "No custom extensions configured.";
+          extensionList.appendChild(empty);
+          return;
+        }
+
+        descriptors.forEach(function (descriptor) {
+          var state = ensureDescriptor(descriptor);
+          var item = document.createElement("article");
+          item.className = "extension-item extension-status-" + state.status;
+
+          var summary = document.createElement("div");
+          summary.className = "extension-item-summary";
+          var text = document.createElement("div");
+          var title = document.createElement("strong");
+          var localizedName = state.localizedNames && Object.keys(state.localizedNames).find(function (language) {
+            return language.toLowerCase().replace(/_/g, "-") === (obj.lang || "").toLowerCase().replace(/_/g, "-");
+          });
+          var displayName = localizedName ? state.localizedNames[localizedName] : state.name;
+          title.textContent = state.blockCount == null
+            ? displayName
+            : displayName + " (" + state.blockCount + " blocks)";
+          var source = document.createElement("small");
+          source.textContent = descriptor.type === "url" ? descriptor.url : "Saved in this browser";
+          text.appendChild(title);
+          if (state.id) {
+            var extensionId = document.createElement("small");
+            extensionId.className = "extension-id";
+            extensionId.textContent = "ID: " + state.id;
+            text.appendChild(extensionId);
+          }
+          text.appendChild(source);
+          if (descriptor.mode === "compatibility") {
+            var compatibility = document.createElement("small");
+            compatibility.className = "extension-compatibility-status";
+            compatibility.textContent = "Compatibility mode: dynamic code and network-capable imports are allowed";
+            text.appendChild(compatibility);
+          }
+
+          var badge = document.createElement("span");
+          badge.className = "extension-badge";
+          badge.textContent = state.status === "loaded" && state.warnings.length ? "partial" : state.status;
+          summary.appendChild(text);
+          summary.appendChild(badge);
+          item.appendChild(summary);
+
+          if (state.error) {
+            var error = document.createElement("p");
+            error.className = "extension-error";
+            error.textContent = state.error;
+            item.appendChild(error);
+          }
+          if (state.warnings.length) {
+            var details = document.createElement("details");
+            var detailsSummary = document.createElement("summary");
+            detailsSummary.textContent = state.warnings.length + " warning" + (state.warnings.length === 1 ? "" : "s");
+            var warnings = document.createElement("ul");
+            state.warnings.forEach(function (warning) {
+              var warningItem = document.createElement("li");
+              warningItem.textContent = warning;
+              warnings.appendChild(warningItem);
+            });
+            details.appendChild(detailsSummary);
+            details.appendChild(warnings);
+            item.appendChild(details);
+          }
+
+          var actions = document.createElement("div");
+          actions.className = "extension-actions";
+          if (state.status === "failed") {
+            var retry = document.createElement("button");
+            retry.type = "button";
+            retry.textContent = "retry";
+            retry.addEventListener("click", function () {
+              loadDescriptor(descriptor);
+            });
+            actions.appendChild(retry);
+          }
+          var remove = document.createElement("button");
+          remove.type = "button";
+          remove.textContent = "remove";
+          remove.addEventListener("click", function () {
+            removeDescriptor(descriptor);
+          });
+          actions.appendChild(remove);
+          item.appendChild(actions);
+          extensionList.appendChild(item);
+        });
+      }
+
+      function loadDescriptor(descriptor) {
+        var state = ensureDescriptor(descriptor);
+        if (state.status === "loading" || state.status === "loaded") return Promise.resolve();
+        state.status = "loading";
+        state.error = "";
+        state.warnings = [];
+        renderExtensionList();
+
+        var promise = descriptor.type === "url"
+          ? scratchblocksExtensionLoader.loadURL(descriptor.url, scratchblocks, {
+              allowDynamicCode: descriptor.mode === "compatibility",
+            })
+          : scratchblocksExtensionLoader.loadSource(descriptor.source, scratchblocks, {
+              allowDynamicCode: descriptor.mode === "compatibility",
+            });
+        return promise.then(function (result) {
+          state.status = "loaded";
+          state.id = result.id;
+          state.name = result.name;
+          state.localizedNames = result.localizedNames;
+          state.blockCount = result.blockCount;
+          state.warnings = result.warnings;
+          renderExtensionList();
+          objUpdated();
+        }).catch(function (error) {
+          state.status = "failed";
+          state.error = error && error.message ? error.message : String(error);
+          renderExtensionList();
+        });
+      }
+
+      function restoreExtensions() {
+        return allDescriptors().reduce(function (chain, descriptor) {
+          return chain.then(function () {
+            return loadDescriptor(descriptor);
+          });
+        }, Promise.resolve());
+      }
+
+      function syncURLDescriptors() {
+        if (!extensionsInitialized) return;
+        Object.keys(extensionStates).forEach(function (key) {
+          var state = extensionStates[key];
+          if (state.descriptor.type === "url" && obj.extensions.indexOf(state.descriptor.url) === -1) {
+            location.reload();
+          }
+        });
+        (obj.extensions || []).forEach(function (url) {
+          var descriptor = {
+            type: "url",
+            key: url,
+            url: url,
+            mode: compatibilityURLs.indexOf(url) === -1 ? "strict" : "compatibility",
+          };
+          var state = ensureDescriptor(descriptor);
+          if (state.status === "pending") loadDescriptor(descriptor);
+        });
+        renderExtensionList();
+      }
+
+      function removeDescriptor(descriptor) {
+        if (descriptor.type === "url") {
+          var previousCompatibilityURLs = compatibilityURLs;
+          compatibilityURLs = compatibilityURLs.filter(function (url) { return url !== descriptor.url; });
+          try {
+            writeCompatibilityURLs();
+          } catch (_error) {
+            compatibilityURLs = previousCompatibilityURLs;
+            setExtensionMessage("The compatibility preference could not be removed from browser storage.", true);
+            return;
+          }
+          obj.extensions = obj.extensions.filter(function (url) { return url !== descriptor.url; });
+          objUpdated();
+        } else {
+          var previousLocalSources = localSources;
+          localSources = localSources.filter(function (entry) { return entry.key !== descriptor.key; });
+          try {
+            writeLocalSources();
+          } catch (_error) {
+            localSources = previousLocalSources;
+            setExtensionMessage("The saved source could not be removed from browser storage.", true);
+            return;
+          }
+        }
+        location.reload();
+      }
+
+      function enableCompatibilityMode(descriptor) {
+        var confirmed = window.confirm(
+          "Compatibility mode allows this extension to run dynamic imports and generated code. " +
+          "It remains isolated from this page, but it may make network requests. Continue?"
+        );
+        if (!confirmed) return;
+
+        if (descriptor.type === "url") {
+          if (compatibilityURLs.indexOf(descriptor.url) === -1) compatibilityURLs.push(descriptor.url);
+          try {
+            writeCompatibilityURLs();
+          } catch (_error) {
+            compatibilityURLs = compatibilityURLs.filter(function (url) { return url !== descriptor.url; });
+            setExtensionMessage("The compatibility preference could not be saved.", true);
+            return;
+          }
+        } else {
+          var entry = localSources.find(function (candidate) { return candidate.key === descriptor.key; });
+          if (!entry) return;
+          entry.mode = "compatibility";
+          try {
+            writeLocalSources();
+          } catch (_error) {
+            entry.mode = "strict";
+            setExtensionMessage("The compatibility preference could not be saved.", true);
+            return;
+          }
+        }
+
+        var compatibleDescriptor = Object.assign({}, descriptor, { mode: "compatibility" });
+        var state = ensureDescriptor(compatibleDescriptor);
+        state.status = "pending";
+        state.error = "";
+        loadDescriptor(compatibleDescriptor);
+      }
+
+      document.getElementById("extension-btn").addEventListener("click", function () {
+        setExtensionMessage("");
+        renderExtensionList();
+        extensionDialog.showModal();
+      });
+      document.getElementById("extension-close").addEventListener("click", function () {
+        extensionDialog.close();
+      });
+      extensionDialog.addEventListener("click", function (event) {
+        if (event.target === extensionDialog) extensionDialog.close();
+      });
+
+      document.querySelectorAll("[data-extension-tab]").forEach(function (tab) {
+        tab.addEventListener("click", function () {
+          var selected = tab.getAttribute("data-extension-tab");
+          document.querySelectorAll("[data-extension-tab]").forEach(function (other) {
+            other.setAttribute("aria-selected", other === tab ? "true" : "false");
+          });
+          document.querySelectorAll("[data-extension-panel]").forEach(function (panel) {
+            panel.classList.toggle("hidden", panel.getAttribute("data-extension-panel") !== selected);
+          });
+        });
+      });
+
+      document.getElementById("extension-add-url").addEventListener("click", function () {
+        var input = document.getElementById("extension-url");
+        var url;
+        try {
+          url = new URL(input.value.trim(), location.href);
+          if (url.protocol !== "http:" && url.protocol !== "https:") throw new Error();
+        } catch (_error) {
+          setExtensionMessage("Enter a valid HTTP(S) JavaScript URL.", true);
+          return;
+        }
+        if (obj.extensions.indexOf(url.href) !== -1) {
+          setExtensionMessage("That extension URL is already configured.", true);
+          return;
+        }
+        var compatibilityMode = false;
+        var previousCompatibilityURLs = compatibilityURLs.slice();
+        compatibilityURLs = compatibilityURLs.filter(function (savedURL) { return savedURL !== url.href; });
+        if (compatibilityMode) compatibilityURLs.push(url.href);
+        if (compatibilityURLs.join("\n") !== previousCompatibilityURLs.join("\n")) {
+          try {
+            writeCompatibilityURLs();
+          } catch (_error) {
+            compatibilityURLs = previousCompatibilityURLs;
+            setExtensionMessage("The compatibility preference could not be saved.", true);
+            return;
+          }
+        }
+        obj.extensions.push(url.href);
+        objUpdated();
+        input.value = "";
+        setExtensionMessage("Extension URL added.");
+        loadDescriptor({
+          type: "url",
+          key: url.href,
+          url: url.href,
+          mode: compatibilityMode ? "compatibility" : "strict",
+        });
+      });
+
+      document.getElementById("extension-add-source").addEventListener("click", function () {
+        var input = document.getElementById("extension-source");
+        var source = input.value.trim();
+        if (!source) {
+          setExtensionMessage("Paste a TurboWarp extension first.", true);
+          return;
+        }
+        if (new Blob([source]).size > scratchblocksExtensionLoader.MAX_SOURCE_BYTES) {
+          setExtensionMessage("Extension source exceeds the 5 MiB limit.", true);
+          return;
+        }
+        var entry = {
+          key: globalThis.crypto && globalThis.crypto.randomUUID
+            ? globalThis.crypto.randomUUID()
+            : String(Date.now()),
+          source: source,
+          mode: "strict",
+        };
+        try {
+          localSources.push(entry);
+          writeLocalSources();
+        } catch (_error) {
+          localSources.pop();
+          setExtensionMessage("The source could not be saved. Browser storage may be full.", true);
+          return;
+        }
+        input.value = "";
+        setExtensionMessage("Extension source saved.");
+        loadDescriptor({ type: "source", key: entry.key, source: entry.source, mode: entry.mode });
+      });
+
+      updatedFromHash();
+      renderExtensionList();
+      restoreExtensions().finally(function () {
+        extensionsInitialized = true;
+        syncURLDescriptors();
+      });
+    </script>
+  </body>
+</html>

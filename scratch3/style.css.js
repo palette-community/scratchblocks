@@ -2,7 +2,9 @@
 
 const common = `
 .sb3-label {
-  font: 500 12pt Helvetica Neue, Helvetica, sans-serif;
+  font-weight: 500;
+  font-size: 12pt;
+  font-family: Helvetica Neue, Helvetica, sans-serif;
 }
 
 .sb3-literal-number,
@@ -22,6 +24,27 @@ const common = `
 .sb3-diff-del {
   stroke-width: 3px;
 }
+
+/* Block highlight styles */
+.sb3-highlight:not(.sb3-blink) {
+  fill: #FBF883 !important;
+}
+
+.sb3-blink {
+  animation: sb3-blink-animation 0.5s 3;
+}
+
+@keyframes sb3-blink-animation {
+  0% {
+    fill: #FBF883;
+  }
+  50% {
+    fill: #FBF883;
+    animation-timing-function: step-start;
+  }
+  100% {
+  }
+}
 `
 
 // These override colors defined per style
@@ -38,7 +61,9 @@ const commonOverride = `
 }
 /* specificity */
 .sb3-comment-label, .sb3-label.sb3-comment-label {
-  font: 400 12pt Helvetica Neue, Helvetica, sans-serif;
+  font-weight: 400;
+  font-size: 12pt;
+  font-family: Helvetica Neue, Helvetica, sans-serif;
   fill: #000;
   word-spacing: 0;
 }`

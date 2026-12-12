@@ -2,7 +2,7 @@ import {
   registerExtension,
   unregisterExtension,
 } from "../syntax/extension-loader.js"
-import { allLanguages } from "../syntax/blocks.js"
+import { allLanguages, overrideCategories } from "../syntax/blocks.js"
 import { parse, loadLanguages, extensions } from "../syntax/index.js"
 import * as scratch3 from "../scratch3/index.js"
 import { makeFakeWindow, collectClassNames, collectAttr } from "./fake-dom.js"
@@ -181,17 +181,35 @@ describe("extension rendering is native", () => {
     scratch3.init(makeFakeWindow())
   })
 
-  test("extension blocks get the left icon, line, and sb3-extension class", () => {
+  test("extension blocks without an icon get neither an icon nor a category line", () => {
     const doc = parseDoc("when trigger fires :: hat")
     const view = scratch3.newView(doc, { scale: 1, style: "scratch3" })
     const svg = view.render()
     const classes = collectClassNames(svg)
-    expect(classes).toContain("sb3-extension-line")
+    expect(classes).not.toContain("sb3-extension-line")
     expect(classes).toContain("sb3-extension")
     const hrefs = collectAttr(svg, "href")
-    expect(hrefs).toContain("#sb3-twfeatBlock")
-    // the icon def is injected into <defs>
-    expect(collectAttr(svg, "id")).toContain("sb3-twfeatBlock")
+    expect(hrefs).not.toContain("#sb3-twfeatBlock")
+    expect(collectAttr(svg, "id")).not.toContain("sb3-twfeatBlock")
+  })
+
+  test("only extensions with a real block icon render an icon", () => {
+    registerExtension({
+      extensionId: "iconfeat",
+      info: {},
+      blocks: [{
+        opcode: "iconBlock",
+        blockType: "command",
+        text: "icon block",
+        args: [],
+        blockIconURI: DANG,
+      }],
+    })
+    const doc = parseDoc("icon block :: stack")
+    const svg = scratch3.newView(doc, { scale: 1, style: "scratch3" }).render()
+    expect(collectAttr(svg, "href")).toContain("#sb3-iconfeatBlock")
+    expect(collectClassNames(svg)).toContain("sb3-extension-line")
+    unregisterExtension("iconfeat")
   })
 
   test("custom images and branch icons get defs and render", () => {
@@ -232,6 +250,8 @@ describe("extension rendering is native", () => {
     expect(allLanguages.en.commands[id]).toBeUndefined()
     const bucket = allLanguages.en.blocksByHash["do something with _"]
     expect(bucket).toBeUndefined()
+    expect(extensions.twfeat).toBeUndefined()
+    expect(overrideCategories).not.toContain("twfeat")
     const doc = parseDoc("do something with [x] :: stack")
     expect(doc.scripts[0].blocks[0].info.id).not.toBe(id)
   })

@@ -8,6 +8,7 @@ import {
   Label,
   Icon,
   Input,
+  Matrix,
   Block,
   Comment,
   Glow,
@@ -174,6 +175,14 @@ function paintBlock(info, children, languages) {
   // Apply overrides.
   applyOverrides(info, overrides)
 
+  // Resolve native dropdown menus (parent-aware) so Input.translate() can
+  // localize them. Extension menus are left untouched and handled separately.
+  children.forEach(child => {
+    if (child.hasArrow) {
+      child.menu = lookupDropdown(child.value, info.id, languages)
+    }
+  })
+
   // loop arrows
   if (info.hasLoopArrow) {
     children.push(new Icon(info.loopIcon || "loopArrow"))
@@ -259,8 +268,9 @@ function parseLines(code, languages) {
   }
 
   function makeMenu(shape, value) {
-    const menu = lookupDropdown(value, languages) || value
-    return new Input(shape, value, menu)
+    // Native dropdown menu resolution happens in paintBlock() via the
+    // parent-aware lookupDropdown(); extension menus use the raw value.
+    return new Input(shape, value)
   }
 
   function pParts(end) {
@@ -421,6 +431,86 @@ function parseLines(code, languages) {
     next() // '('
 
     const escaped = tok === "\\"
+
+    // Matrix pattern: ({row,row,...} v)
+    if (tok === "{") {
+      const savedIndex = index
+      const savedTok = tok
+
+      let braceCount = 1
+      let matrixContent = ""
+      next() // skip '{'
+
+      while (tok && braceCount > 0) {
+        if (tok === "{") {
+          braceCount++
+        } else if (tok === "}") {
+          braceCount--
+          if (braceCount === 0) {
+            break
+          }
+        }
+        matrixContent += tok
+        next()
+      }
+
+      if (tok === "}" && braceCount === 0) {
+        next() // skip '}'
+
+        let afterBrace = 0
+        while (afterBrace < code.length && code[index + afterBrace] === " ") {
+          afterBrace++
+        }
+
+        if (
+          index + afterBrace < code.length &&
+          code[index + afterBrace] === "v" &&
+          index + afterBrace + 1 < code.length &&
+          code[index + afterBrace + 1] === ")"
+        ) {
+          index += afterBrace
+          tok = code[index]
+          next() // skip 'v'
+          next() // skip ')'
+
+          const rows = []
+          let currentRow = ""
+          for (let i = 0; i < matrixContent.length; i++) {
+            const c = matrixContent[i]
+            if (c === "\n" || c === " " || c === "\t") {
+              continue
+            } else if (c === ",") {
+              if (currentRow.trim()) {
+                rows.push(
+                  currentRow
+                    .trim()
+                    .split("")
+                    .map(ch => ch === "1"),
+                )
+                currentRow = ""
+              }
+            } else {
+              currentRow += c
+            }
+          }
+          if (currentRow.trim()) {
+            rows.push(
+              currentRow
+                .trim()
+                .split("")
+                .map(ch => ch === "1"),
+            )
+          }
+
+          const matrix = new Matrix(rows)
+          return new Input("number-dropdown", matrix)
+        }
+      }
+
+      // Not a matrix: restore scanner state.
+      index = savedIndex
+      tok = savedTok
+    }
 
     // empty number-dropdown
     if (tok === " ") {
@@ -892,6 +982,90 @@ function recogniseStuff(scripts) {
   })
 }
 
+/**
+ * Assign block paths and build the block map for a document.
+ * Path format: {scriptIndex}.{blockIndex}[.{childIndex}]*
+ * Example: 1.2.1 = Script 1, Block 2, Child Block 1
+ */
+function assignBlockPaths(doc) {
+  function processBlock(block, basePath, blockMap) {
+    if (!block || !block.isBlock) {
+      return
+    }
+
+    block.blockPath = basePath
+    blockMap.set(basePath, block)
+
+    let childBlockIndex = 0
+    for (const child of block.children) {
+      if (child.isBlock) {
+        childBlockIndex++
+        processBlock(child, `${basePath}.${childBlockIndex}`, blockMap)
+      } else if (child.isScript) {
+        childBlockIndex++
+        let innerBlockIndex = 0
+        for (const innerBlock of child.blocks) {
+          innerBlockIndex++
+          if (innerBlock.isBlock) {
+            processBlock(
+              innerBlock,
+              `${basePath}.${childBlockIndex}.${innerBlockIndex}`,
+              blockMap,
+            )
+          } else if (innerBlock.isGlow) {
+            processGlow(
+              innerBlock,
+              `${basePath}.${childBlockIndex}.${innerBlockIndex}`,
+              blockMap,
+            )
+          }
+        }
+      } else if (child.isGlow) {
+        childBlockIndex++
+        processGlow(child, `${basePath}.${childBlockIndex}`, blockMap)
+      }
+    }
+  }
+
+  function processGlow(glow, basePath, blockMap) {
+    if (!glow || !glow.isGlow) {
+      return
+    }
+    const child = glow.child
+    if (child.isBlock) {
+      processBlock(child, basePath, blockMap)
+    } else if (child.isScript) {
+      let innerBlockIndex = 0
+      for (const innerBlock of child.blocks) {
+        innerBlockIndex++
+        if (innerBlock.isBlock) {
+          processBlock(
+            innerBlock,
+            `${basePath}.${innerBlockIndex}`,
+            blockMap,
+          )
+        } else if (innerBlock.isGlow) {
+          processGlow(innerBlock, `${basePath}.${innerBlockIndex}`, blockMap)
+        }
+      }
+    }
+  }
+
+  doc.scripts.forEach((script, scriptIdx) => {
+    script.scriptIndex = scriptIdx + 1
+    let blockIndex = 0
+    for (const block of script.blocks) {
+      blockIndex++
+      const basePath = `${scriptIdx + 1}.${blockIndex}`
+      if (block.isBlock) {
+        processBlock(block, basePath, doc.blockMap)
+      } else if (block.isGlow) {
+        processGlow(block, basePath, doc.blockMap)
+      }
+    }
+  })
+}
+
 export function parse(code, options) {
   options = {
     inline: false,
@@ -922,5 +1096,8 @@ export function parse(code, options) {
   const f = parseLines(code, languages)
   const scripts = parseScripts(f)
   recogniseStuff(scripts)
-  return new Document(scripts)
+
+  const doc = new Document(scripts)
+  assignBlockPaths(doc)
+  return doc
 }
