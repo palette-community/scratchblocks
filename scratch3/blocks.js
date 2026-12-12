@@ -112,11 +112,12 @@ function elementsWithClass(root, className) {
     if (!el || typeof el !== "object") {
       return
     }
-    const classes = el.classList && el.classList._c
-      ? el.classList._c
-      : typeof el.getAttribute === "function"
-        ? (el.getAttribute("class") || "").split(/\s+/)
-        : []
+    const classes =
+      el.classList && el.classList._c
+        ? el.classList._c
+        : typeof el.getAttribute === "function"
+          ? (el.getAttribute("class") || "").split(/\s+/)
+          : []
     if (classes.includes(className)) {
       results.push(el)
     }
@@ -318,7 +319,8 @@ export class LineView {
 
   draw(_iconStyle, parent) {
     const info = parent && parent.info
-    const color = (info && (info.color2 || info.color3 || info.color1)) || "#666666"
+    const color =
+      (info && (info.color2 || info.color3 || info.color1)) || "#666666"
     return SVG.el("line", {
       class: `sb3-extension-line`,
       "stroke-linecap": "round",
@@ -512,7 +514,11 @@ export class InputView {
       const matrixStartX = px
       const matrixStartY = (h - this.matrixView.height) / 2
       result.appendChild(
-        SVG.move(matrixStartX, matrixStartY, this.matrixView.draw(iconStyle, parent)),
+        SVG.move(
+          matrixStartX,
+          matrixStartY,
+          this.matrixView.draw(iconStyle, parent),
+        ),
       )
     }
     if (this.hasLabel) {

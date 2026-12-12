@@ -80,7 +80,9 @@ export const createHash = async () => ({ update: () => {}, digest: async () => '
 const patchSandboxRealm = {
   name: "patch-sandbox-realm",
   transform(code, id) {
-    if (!id.includes("scratch-sandbox")) {return null}
+    if (!id.includes("scratch-sandbox")) {
+      return null
+    }
     if (id.includes("iframe.js")) {
       return code.replace(
         "globalThis.document = globalThis.__sbDocument;",
@@ -154,7 +156,7 @@ class __sbAudioContextStub {
       return code.replace(
         "const __sbRuntimeCore = {",
         audioStub +
-          'const __sbRuntimeCore = {\n    audioEngine: { audioContext: new __sbAudioContextStub(), inputNode: new __sbAudioNodeStub() },',
+          "const __sbRuntimeCore = {\n    audioEngine: { audioContext: new __sbAudioContextStub(), inputNode: new __sbAudioNodeStub() },",
       )
     }
     return null

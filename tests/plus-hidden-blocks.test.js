@@ -36,9 +36,7 @@ function isEffectivelyHidden(element) {
 function elementsWithClass(root, className) {
   const out = []
   walkTree(root, el => {
-    if (
-      (el.getAttribute?.("class") || "").split(/\s+/).includes(className)
-    ) {
+    if ((el.getAttribute?.("class") || "").split(/\s+/).includes(className)) {
       out.push(el)
     }
   })

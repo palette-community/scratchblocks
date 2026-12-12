@@ -206,13 +206,15 @@ describe("extension rendering is native", () => {
     registerExtension({
       extensionId: "iconfeat",
       info: {},
-      blocks: [{
-        opcode: "iconBlock",
-        blockType: "command",
-        text: "icon block",
-        args: [],
-        blockIconURI: DANG,
-      }],
+      blocks: [
+        {
+          opcode: "iconBlock",
+          blockType: "command",
+          text: "icon block",
+          args: [],
+          blockIconURI: DANG,
+        },
+      ],
     })
     const doc = parseDoc("icon block :: stack")
     const svg = scratch3.newView(doc, { scale: 1, style: "scratch3" }).render()

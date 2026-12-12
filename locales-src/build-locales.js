@@ -134,7 +134,8 @@ const translateEachIn = raw => items => {
   const output = {}
   for (const key of items) {
     const result = translateKey(raw, key)
-    const englishResult = english.mappings[key] || english.extensionMappings[key]
+    const englishResult =
+      english.mappings[key] || english.extensionMappings[key]
     if (!result || !englishResult) {
       continue
     }
@@ -156,7 +157,7 @@ const buildLocale = (code, rawLocale) => {
   if (!procDef || !/%1/.test(procDef)) {
     throw new Error(
       `Locale '${code}' has no usable PROCEDURES_DEFINITION translation ` +
-        `(required to build definePrefix/defineSuffix); add it to the locale's mappings`
+        `(required to build definePrefix/defineSuffix); add it to the locale's mappings`,
     )
   }
 

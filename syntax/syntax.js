@@ -1039,11 +1039,7 @@ function assignBlockPaths(doc) {
       for (const innerBlock of child.blocks) {
         innerBlockIndex++
         if (innerBlock.isBlock) {
-          processBlock(
-            innerBlock,
-            `${basePath}.${innerBlockIndex}`,
-            blockMap,
-          )
+          processBlock(innerBlock, `${basePath}.${innerBlockIndex}`, blockMap)
         } else if (innerBlock.isGlow) {
           processGlow(innerBlock, `${basePath}.${innerBlockIndex}`, blockMap)
         }

@@ -21,7 +21,8 @@ const registeredExtensions = {}
  * with numeric components pass. Anything else returns null so the renderer
  * falls back to its default.
  */
-const SAFE_COLOR_RE = /^(#[0-9a-f]{3,8}|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\))$/i
+const SAFE_COLOR_RE =
+  /^(#[0-9a-f]{3,8}|rgba?\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*(?:,\s*(?:0|1|0?\.\d+)\s*)?\))$/i
 
 export function safeColor(value) {
   if (typeof value !== "string") {
@@ -95,7 +96,7 @@ function convertBlock(block, extId) {
   const opcode = block.opcode
   const blockId = `${extId}.${opcode}`
 
-  if (!block.args || typeof block.args !== 'object') {
+  if (!block.args || typeof block.args !== "object") {
     throw new Error(
       `extension ${extId} block ${opcode} is missing "args"; a snapshot without it cannot be converted`,
     )
@@ -105,7 +106,7 @@ function convertBlock(block, extId) {
   // scratchblocks spec format is line-based — the parser truncates a spec at
   // the first newline — so a raw \n would make the block's hash never match
   // and it would silently render as a grey "obsolete" block.
-  const text = String(block.text ?? '').replace(/\r?\n/g, ' ')
+  const text = String(block.text ?? "").replace(/\r?\n/g, " ")
 
   const parts = text.split(/(%\d+)/)
   let inputCounter = 0
@@ -195,7 +196,9 @@ export function registerExtension(snapshot) {
   // element ids, class names and <use> hrefs, so keep it strictly
   // alphanumeric to avoid breaking references.
   if (!/^[a-z0-9]+$/i.test(extId)) {
-    throw new Error(`Extension id must match /^[a-z0-9]+$/i, got ${JSON.stringify(extId)}`)
+    throw new Error(
+      `Extension id must match /^[a-z0-9]+$/i, got ${JSON.stringify(extId)}`,
+    )
   }
   if (registeredExtensions[extId]) {
     unregisterExtension(extId)

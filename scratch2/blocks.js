@@ -112,11 +112,12 @@ function elementsWithClass(root, className) {
     if (!el || typeof el !== "object") {
       return
     }
-    const classes = el.classList && el.classList._c
-      ? el.classList._c
-      : typeof el.getAttribute === "function"
-        ? (el.getAttribute("class") || "").split(/\s+/)
-        : []
+    const classes =
+      el.classList && el.classList._c
+        ? el.classList._c
+        : typeof el.getAttribute === "function"
+          ? (el.getAttribute("class") || "").split(/\s+/)
+          : []
     if (classes.includes(className)) {
       results.push(el)
     }

@@ -37,8 +37,13 @@ function renderSource(scratchblocks, sourceCode, options) {
 test.each(styles)("renders hat and define blocks as cat hats in %s", style => {
   const scratchblocks = init(makeFakeWindow())
 
-  const withOption = renderSource(scratchblocks, source, { style, catHats: true })
-  const withOverrides = renderSource(scratchblocks, explicitCatSource, { style })
+  const withOption = renderSource(scratchblocks, source, {
+    style,
+    catHats: true,
+  })
+  const withOverrides = renderSource(scratchblocks, explicitCatSource, {
+    style,
+  })
 
   expect(signature(withOption)).toEqual(signature(withOverrides))
 })
@@ -74,12 +79,16 @@ test("leaves existing cat hats unchanged", () => {
 test("defaults to regular hats and leaves Scratch 2 unchanged", () => {
   const scratchblocks = init(makeFakeWindow())
 
-  const defaultScratch3 = renderSource(scratchblocks, source, { style: "scratch3" })
+  const defaultScratch3 = renderSource(scratchblocks, source, {
+    style: "scratch3",
+  })
   const disabledScratch3 = renderSource(scratchblocks, source, {
     style: "scratch3",
     catHats: false,
   })
-  const defaultScratch2 = renderSource(scratchblocks, source, { style: "scratch2" })
+  const defaultScratch2 = renderSource(scratchblocks, source, {
+    style: "scratch2",
+  })
   const catScratch2 = renderSource(scratchblocks, source, {
     style: "scratch2",
     catHats: true,

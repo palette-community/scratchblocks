@@ -4,8 +4,8 @@
 // By: softed <https://scratch.mit.edu/users/softed/>
 // License: MIT
 
-((Scratch) => {
-  "use strict";
+;(Scratch => {
+  "use strict"
 
   const md5 = (() => {
     /*!
@@ -17,221 +17,221 @@
      * See http://pajhome.org.uk/crypt/md5 for more info.
      */
 
-    var hexcase = 0;
+    var hexcase = 0
     function hex_md5(a) {
-      return rstr2hex(rstr_md5(str2rstr_utf8(a)));
+      return rstr2hex(rstr_md5(str2rstr_utf8(a)))
     }
     // eslint-disable-next-line no-unused-vars
     function hex_hmac_md5(a, b) {
-      return rstr2hex(rstr_hmac_md5(str2rstr_utf8(a), str2rstr_utf8(b)));
+      return rstr2hex(rstr_hmac_md5(str2rstr_utf8(a), str2rstr_utf8(b)))
     }
     // eslint-disable-next-line no-unused-vars
     function md5_vm_test() {
-      return hex_md5("abc").toLowerCase() == "900150983cd24fb0d6963f7d28e17f72";
+      return hex_md5("abc").toLowerCase() == "900150983cd24fb0d6963f7d28e17f72"
     }
     function rstr_md5(a) {
-      return binl2rstr(binl_md5(rstr2binl(a), a.length * 8));
+      return binl2rstr(binl_md5(rstr2binl(a), a.length * 8))
     }
     function rstr_hmac_md5(c, f) {
-      var e = rstr2binl(c);
+      var e = rstr2binl(c)
       if (e.length > 16) {
-        e = binl_md5(e, c.length * 8);
+        e = binl_md5(e, c.length * 8)
       }
       var a = Array(16),
-        d = Array(16);
+        d = Array(16)
       for (var b = 0; b < 16; b++) {
-        a[b] = e[b] ^ 909522486;
-        d[b] = e[b] ^ 1549556828;
+        a[b] = e[b] ^ 909522486
+        d[b] = e[b] ^ 1549556828
       }
-      var g = binl_md5(a.concat(rstr2binl(f)), 512 + f.length * 8);
-      return binl2rstr(binl_md5(d.concat(g), 512 + 128));
+      var g = binl_md5(a.concat(rstr2binl(f)), 512 + f.length * 8)
+      return binl2rstr(binl_md5(d.concat(g), 512 + 128))
     }
     function rstr2hex(c) {
       try {
-        hexcase;
+        hexcase
       } catch (g) {
-        hexcase = 0;
+        hexcase = 0
       }
-      var f = hexcase ? "0123456789ABCDEF" : "0123456789abcdef";
-      var b = "";
-      var a;
+      var f = hexcase ? "0123456789ABCDEF" : "0123456789abcdef"
+      var b = ""
+      var a
       for (var d = 0; d < c.length; d++) {
-        a = c.charCodeAt(d);
-        b += f.charAt((a >>> 4) & 15) + f.charAt(a & 15);
+        a = c.charCodeAt(d)
+        b += f.charAt((a >>> 4) & 15) + f.charAt(a & 15)
       }
-      return b;
+      return b
     }
     function str2rstr_utf8(c) {
-      var b = "";
-      var d = -1;
-      var a, e;
+      var b = ""
+      var d = -1
+      var a, e
       while (++d < c.length) {
-        a = c.charCodeAt(d);
-        e = d + 1 < c.length ? c.charCodeAt(d + 1) : 0;
+        a = c.charCodeAt(d)
+        e = d + 1 < c.length ? c.charCodeAt(d + 1) : 0
         if (55296 <= a && a <= 56319 && 56320 <= e && e <= 57343) {
-          a = 65536 + ((a & 1023) << 10) + (e & 1023);
-          d++;
+          a = 65536 + ((a & 1023) << 10) + (e & 1023)
+          d++
         }
         if (a <= 127) {
-          b += String.fromCharCode(a);
+          b += String.fromCharCode(a)
         } else {
           if (a <= 2047) {
-            b += String.fromCharCode(192 | ((a >>> 6) & 31), 128 | (a & 63));
+            b += String.fromCharCode(192 | ((a >>> 6) & 31), 128 | (a & 63))
           } else {
             if (a <= 65535) {
               b += String.fromCharCode(
                 224 | ((a >>> 12) & 15),
                 128 | ((a >>> 6) & 63),
-                128 | (a & 63)
-              );
+                128 | (a & 63),
+              )
             } else {
               if (a <= 2097151) {
                 b += String.fromCharCode(
                   240 | ((a >>> 18) & 7),
                   128 | ((a >>> 12) & 63),
                   128 | ((a >>> 6) & 63),
-                  128 | (a & 63)
-                );
+                  128 | (a & 63),
+                )
               }
             }
           }
         }
       }
-      return b;
+      return b
     }
     function rstr2binl(b) {
-      var a = Array(b.length >> 2);
+      var a = Array(b.length >> 2)
       for (var c = 0; c < a.length; c++) {
-        a[c] = 0;
+        a[c] = 0
       }
       // eslint-disable-next-line no-redeclare
       for (var c = 0; c < b.length * 8; c += 8) {
-        a[c >> 5] |= (b.charCodeAt(c / 8) & 255) << c % 32;
+        a[c >> 5] |= (b.charCodeAt(c / 8) & 255) << (c % 32)
       }
-      return a;
+      return a
     }
     function binl2rstr(b) {
-      var a = "";
+      var a = ""
       for (var c = 0; c < b.length * 32; c += 8) {
-        a += String.fromCharCode((b[c >> 5] >>> c % 32) & 255);
+        a += String.fromCharCode((b[c >> 5] >>> (c % 32)) & 255)
       }
-      return a;
+      return a
     }
     function binl_md5(p, k) {
-      p[k >> 5] |= 128 << k % 32;
-      p[(((k + 64) >>> 9) << 4) + 14] = k;
-      var o = 1732584193;
-      var n = -271733879;
-      var m = -1732584194;
-      var l = 271733878;
+      p[k >> 5] |= 128 << (k % 32)
+      p[(((k + 64) >>> 9) << 4) + 14] = k
+      var o = 1732584193
+      var n = -271733879
+      var m = -1732584194
+      var l = 271733878
       for (var g = 0; g < p.length; g += 16) {
-        var j = o;
-        var h = n;
-        var f = m;
-        var e = l;
-        o = md5_ff(o, n, m, l, p[g + 0], 7, -680876936);
-        l = md5_ff(l, o, n, m, p[g + 1], 12, -389564586);
-        m = md5_ff(m, l, o, n, p[g + 2], 17, 606105819);
-        n = md5_ff(n, m, l, o, p[g + 3], 22, -1044525330);
-        o = md5_ff(o, n, m, l, p[g + 4], 7, -176418897);
-        l = md5_ff(l, o, n, m, p[g + 5], 12, 1200080426);
-        m = md5_ff(m, l, o, n, p[g + 6], 17, -1473231341);
-        n = md5_ff(n, m, l, o, p[g + 7], 22, -45705983);
-        o = md5_ff(o, n, m, l, p[g + 8], 7, 1770035416);
-        l = md5_ff(l, o, n, m, p[g + 9], 12, -1958414417);
-        m = md5_ff(m, l, o, n, p[g + 10], 17, -42063);
-        n = md5_ff(n, m, l, o, p[g + 11], 22, -1990404162);
-        o = md5_ff(o, n, m, l, p[g + 12], 7, 1804603682);
-        l = md5_ff(l, o, n, m, p[g + 13], 12, -40341101);
-        m = md5_ff(m, l, o, n, p[g + 14], 17, -1502002290);
-        n = md5_ff(n, m, l, o, p[g + 15], 22, 1236535329);
-        o = md5_gg(o, n, m, l, p[g + 1], 5, -165796510);
-        l = md5_gg(l, o, n, m, p[g + 6], 9, -1069501632);
-        m = md5_gg(m, l, o, n, p[g + 11], 14, 643717713);
-        n = md5_gg(n, m, l, o, p[g + 0], 20, -373897302);
-        o = md5_gg(o, n, m, l, p[g + 5], 5, -701558691);
-        l = md5_gg(l, o, n, m, p[g + 10], 9, 38016083);
-        m = md5_gg(m, l, o, n, p[g + 15], 14, -660478335);
-        n = md5_gg(n, m, l, o, p[g + 4], 20, -405537848);
-        o = md5_gg(o, n, m, l, p[g + 9], 5, 568446438);
-        l = md5_gg(l, o, n, m, p[g + 14], 9, -1019803690);
-        m = md5_gg(m, l, o, n, p[g + 3], 14, -187363961);
-        n = md5_gg(n, m, l, o, p[g + 8], 20, 1163531501);
-        o = md5_gg(o, n, m, l, p[g + 13], 5, -1444681467);
-        l = md5_gg(l, o, n, m, p[g + 2], 9, -51403784);
-        m = md5_gg(m, l, o, n, p[g + 7], 14, 1735328473);
-        n = md5_gg(n, m, l, o, p[g + 12], 20, -1926607734);
-        o = md5_hh(o, n, m, l, p[g + 5], 4, -378558);
-        l = md5_hh(l, o, n, m, p[g + 8], 11, -2022574463);
-        m = md5_hh(m, l, o, n, p[g + 11], 16, 1839030562);
-        n = md5_hh(n, m, l, o, p[g + 14], 23, -35309556);
-        o = md5_hh(o, n, m, l, p[g + 1], 4, -1530992060);
-        l = md5_hh(l, o, n, m, p[g + 4], 11, 1272893353);
-        m = md5_hh(m, l, o, n, p[g + 7], 16, -155497632);
-        n = md5_hh(n, m, l, o, p[g + 10], 23, -1094730640);
-        o = md5_hh(o, n, m, l, p[g + 13], 4, 681279174);
-        l = md5_hh(l, o, n, m, p[g + 0], 11, -358537222);
-        m = md5_hh(m, l, o, n, p[g + 3], 16, -722521979);
-        n = md5_hh(n, m, l, o, p[g + 6], 23, 76029189);
-        o = md5_hh(o, n, m, l, p[g + 9], 4, -640364487);
-        l = md5_hh(l, o, n, m, p[g + 12], 11, -421815835);
-        m = md5_hh(m, l, o, n, p[g + 15], 16, 530742520);
-        n = md5_hh(n, m, l, o, p[g + 2], 23, -995338651);
-        o = md5_ii(o, n, m, l, p[g + 0], 6, -198630844);
-        l = md5_ii(l, o, n, m, p[g + 7], 10, 1126891415);
-        m = md5_ii(m, l, o, n, p[g + 14], 15, -1416354905);
-        n = md5_ii(n, m, l, o, p[g + 5], 21, -57434055);
-        o = md5_ii(o, n, m, l, p[g + 12], 6, 1700485571);
-        l = md5_ii(l, o, n, m, p[g + 3], 10, -1894986606);
-        m = md5_ii(m, l, o, n, p[g + 10], 15, -1051523);
-        n = md5_ii(n, m, l, o, p[g + 1], 21, -2054922799);
-        o = md5_ii(o, n, m, l, p[g + 8], 6, 1873313359);
-        l = md5_ii(l, o, n, m, p[g + 15], 10, -30611744);
-        m = md5_ii(m, l, o, n, p[g + 6], 15, -1560198380);
-        n = md5_ii(n, m, l, o, p[g + 13], 21, 1309151649);
-        o = md5_ii(o, n, m, l, p[g + 4], 6, -145523070);
-        l = md5_ii(l, o, n, m, p[g + 11], 10, -1120210379);
-        m = md5_ii(m, l, o, n, p[g + 2], 15, 718787259);
-        n = md5_ii(n, m, l, o, p[g + 9], 21, -343485551);
-        o = safe_add(o, j);
-        n = safe_add(n, h);
-        m = safe_add(m, f);
-        l = safe_add(l, e);
+        var j = o
+        var h = n
+        var f = m
+        var e = l
+        o = md5_ff(o, n, m, l, p[g + 0], 7, -680876936)
+        l = md5_ff(l, o, n, m, p[g + 1], 12, -389564586)
+        m = md5_ff(m, l, o, n, p[g + 2], 17, 606105819)
+        n = md5_ff(n, m, l, o, p[g + 3], 22, -1044525330)
+        o = md5_ff(o, n, m, l, p[g + 4], 7, -176418897)
+        l = md5_ff(l, o, n, m, p[g + 5], 12, 1200080426)
+        m = md5_ff(m, l, o, n, p[g + 6], 17, -1473231341)
+        n = md5_ff(n, m, l, o, p[g + 7], 22, -45705983)
+        o = md5_ff(o, n, m, l, p[g + 8], 7, 1770035416)
+        l = md5_ff(l, o, n, m, p[g + 9], 12, -1958414417)
+        m = md5_ff(m, l, o, n, p[g + 10], 17, -42063)
+        n = md5_ff(n, m, l, o, p[g + 11], 22, -1990404162)
+        o = md5_ff(o, n, m, l, p[g + 12], 7, 1804603682)
+        l = md5_ff(l, o, n, m, p[g + 13], 12, -40341101)
+        m = md5_ff(m, l, o, n, p[g + 14], 17, -1502002290)
+        n = md5_ff(n, m, l, o, p[g + 15], 22, 1236535329)
+        o = md5_gg(o, n, m, l, p[g + 1], 5, -165796510)
+        l = md5_gg(l, o, n, m, p[g + 6], 9, -1069501632)
+        m = md5_gg(m, l, o, n, p[g + 11], 14, 643717713)
+        n = md5_gg(n, m, l, o, p[g + 0], 20, -373897302)
+        o = md5_gg(o, n, m, l, p[g + 5], 5, -701558691)
+        l = md5_gg(l, o, n, m, p[g + 10], 9, 38016083)
+        m = md5_gg(m, l, o, n, p[g + 15], 14, -660478335)
+        n = md5_gg(n, m, l, o, p[g + 4], 20, -405537848)
+        o = md5_gg(o, n, m, l, p[g + 9], 5, 568446438)
+        l = md5_gg(l, o, n, m, p[g + 14], 9, -1019803690)
+        m = md5_gg(m, l, o, n, p[g + 3], 14, -187363961)
+        n = md5_gg(n, m, l, o, p[g + 8], 20, 1163531501)
+        o = md5_gg(o, n, m, l, p[g + 13], 5, -1444681467)
+        l = md5_gg(l, o, n, m, p[g + 2], 9, -51403784)
+        m = md5_gg(m, l, o, n, p[g + 7], 14, 1735328473)
+        n = md5_gg(n, m, l, o, p[g + 12], 20, -1926607734)
+        o = md5_hh(o, n, m, l, p[g + 5], 4, -378558)
+        l = md5_hh(l, o, n, m, p[g + 8], 11, -2022574463)
+        m = md5_hh(m, l, o, n, p[g + 11], 16, 1839030562)
+        n = md5_hh(n, m, l, o, p[g + 14], 23, -35309556)
+        o = md5_hh(o, n, m, l, p[g + 1], 4, -1530992060)
+        l = md5_hh(l, o, n, m, p[g + 4], 11, 1272893353)
+        m = md5_hh(m, l, o, n, p[g + 7], 16, -155497632)
+        n = md5_hh(n, m, l, o, p[g + 10], 23, -1094730640)
+        o = md5_hh(o, n, m, l, p[g + 13], 4, 681279174)
+        l = md5_hh(l, o, n, m, p[g + 0], 11, -358537222)
+        m = md5_hh(m, l, o, n, p[g + 3], 16, -722521979)
+        n = md5_hh(n, m, l, o, p[g + 6], 23, 76029189)
+        o = md5_hh(o, n, m, l, p[g + 9], 4, -640364487)
+        l = md5_hh(l, o, n, m, p[g + 12], 11, -421815835)
+        m = md5_hh(m, l, o, n, p[g + 15], 16, 530742520)
+        n = md5_hh(n, m, l, o, p[g + 2], 23, -995338651)
+        o = md5_ii(o, n, m, l, p[g + 0], 6, -198630844)
+        l = md5_ii(l, o, n, m, p[g + 7], 10, 1126891415)
+        m = md5_ii(m, l, o, n, p[g + 14], 15, -1416354905)
+        n = md5_ii(n, m, l, o, p[g + 5], 21, -57434055)
+        o = md5_ii(o, n, m, l, p[g + 12], 6, 1700485571)
+        l = md5_ii(l, o, n, m, p[g + 3], 10, -1894986606)
+        m = md5_ii(m, l, o, n, p[g + 10], 15, -1051523)
+        n = md5_ii(n, m, l, o, p[g + 1], 21, -2054922799)
+        o = md5_ii(o, n, m, l, p[g + 8], 6, 1873313359)
+        l = md5_ii(l, o, n, m, p[g + 15], 10, -30611744)
+        m = md5_ii(m, l, o, n, p[g + 6], 15, -1560198380)
+        n = md5_ii(n, m, l, o, p[g + 13], 21, 1309151649)
+        o = md5_ii(o, n, m, l, p[g + 4], 6, -145523070)
+        l = md5_ii(l, o, n, m, p[g + 11], 10, -1120210379)
+        m = md5_ii(m, l, o, n, p[g + 2], 15, 718787259)
+        n = md5_ii(n, m, l, o, p[g + 9], 21, -343485551)
+        o = safe_add(o, j)
+        n = safe_add(n, h)
+        m = safe_add(m, f)
+        l = safe_add(l, e)
       }
-      return Array(o, n, m, l);
+      return Array(o, n, m, l)
     }
     function md5_cmn(h, e, d, c, g, f) {
-      return safe_add(bit_rol(safe_add(safe_add(e, h), safe_add(c, f)), g), d);
+      return safe_add(bit_rol(safe_add(safe_add(e, h), safe_add(c, f)), g), d)
     }
     function md5_ff(g, f, k, j, e, i, h) {
-      return md5_cmn((f & k) | (~f & j), g, f, e, i, h);
+      return md5_cmn((f & k) | (~f & j), g, f, e, i, h)
     }
     function md5_gg(g, f, k, j, e, i, h) {
-      return md5_cmn((f & j) | (k & ~j), g, f, e, i, h);
+      return md5_cmn((f & j) | (k & ~j), g, f, e, i, h)
     }
     function md5_hh(g, f, k, j, e, i, h) {
-      return md5_cmn(f ^ k ^ j, g, f, e, i, h);
+      return md5_cmn(f ^ k ^ j, g, f, e, i, h)
     }
     function md5_ii(g, f, k, j, e, i, h) {
-      return md5_cmn(k ^ (f | ~j), g, f, e, i, h);
+      return md5_cmn(k ^ (f | ~j), g, f, e, i, h)
     }
     function safe_add(a, d) {
-      var c = (a & 65535) + (d & 65535);
-      var b = (a >> 16) + (d >> 16) + (c >> 16);
-      return (b << 16) | (c & 65535);
+      var c = (a & 65535) + (d & 65535)
+      var b = (a >> 16) + (d >> 16) + (c >> 16)
+      return (b << 16) | (c & 65535)
     }
     function bit_rol(a, b) {
-      return (a << b) | (a >>> (32 - b));
+      return (a << b) | (a >>> (32 - b))
     }
 
-    return hex_md5;
-  })();
+    return hex_md5
+  })()
 
   const GameJolt = (() => {
     /*!
      * This is a modified version of https://github.com/MausGames/game-jolt-api-js-library (Public Domain)
      */
-    var GJAPI = {};
+    var GJAPI = {}
 
     GJAPI.err = {
       noLogin: "No user logged in.",
@@ -241,66 +241,64 @@
       /**
        * @param {string} code
        */
-      get: (code) => {
+      get: code => {
         return {
           success: false,
           message: GJAPI.err[code] || code,
-        };
+        }
       },
-    };
+    }
 
-    GJAPI.sStatus = "active";
+    GJAPI.sStatus = "active"
 
-    GJAPI.iGameID = 0;
-    GJAPI.sGameKey = "";
-    GJAPI.bAutoLogin = true;
+    GJAPI.iGameID = 0
+    GJAPI.sGameKey = ""
+    GJAPI.bAutoLogin = true
 
-    GJAPI.sAPI = "https://api.gamejolt.com/api/game/v1_2";
-    GJAPI.sLogName = "[Game Jolt API]";
-    GJAPI.iLogStack = 20;
+    GJAPI.sAPI = "https://api.gamejolt.com/api/game/v1_2"
+    GJAPI.sLogName = "[Game Jolt API]"
+    GJAPI.iLogStack = 20
 
     GJAPI.asQueryParam = (() => {
-      var asOutput = {};
-      var asList = window.location.search.substring(1).split("&");
+      var asOutput = {}
+      var asList = window.location.search.substring(1).split("&")
 
       // loop through all parameters
       for (var i = 0; i < asList.length; ++i) {
         // separate key from value
-        var asPair = asList[i].split("=");
+        var asPair = asList[i].split("=")
 
         // insert value into map
         if (typeof asOutput[asPair[0]] === "undefined")
-          asOutput[asPair[0]] = asPair[1]; // create new entry
+          asOutput[asPair[0]] = asPair[1] // create new entry
         else if (typeof asOutput[asPair[0]] === "string")
-          asOutput[asPair[0]] = [asOutput[asPair[0]], asPair[1]];
+          asOutput[asPair[0]] = [asOutput[asPair[0]], asPair[1]]
         // extend into array
-        else asOutput[asPair[0]].push(asPair[1]); // append to array
+        else asOutput[asPair[0]].push(asPair[1]) // append to array
       }
 
-      return asOutput;
-    })();
+      return asOutput
+    })()
 
-    GJAPI.bOnGJ = window.location.hostname.match(/gamejolt\.net/)
-      ? true
-      : false;
+    GJAPI.bOnGJ = window.location.hostname.match(/gamejolt\.net/) ? true : false
 
     /**
      * Log message and stack trace
      * @param {string} sMessage
      */
-    GJAPI.LogTrace = (sMessage) => {
+    GJAPI.LogTrace = sMessage => {
       // prevent flooding
-      if (!GJAPI.iLogStack) return;
-      if (!--GJAPI.iLogStack) sMessage = "(╯°□°）╯︵ ┻━┻";
+      if (!GJAPI.iLogStack) return
+      if (!--GJAPI.iLogStack) sMessage = "(╯°□°）╯︵ ┻━┻"
 
-      console.warn(GJAPI.sLogName + " " + sMessage);
-      console.trace();
-    };
+      console.warn(GJAPI.sLogName + " " + sMessage)
+      console.trace()
+    }
 
     // **************
     // Main functions
-    GJAPI.SEND_FOR_USER = true;
-    GJAPI.SEND_GENERAL = false;
+    GJAPI.SEND_FOR_USER = true
+    GJAPI.SEND_GENERAL = false
 
     /**
      * @param {string} sURL
@@ -309,8 +307,8 @@
      */
     GJAPI.SendRequest = (sURL, bSendUser, pCallback) => {
       // forward call to extended function
-      GJAPI.SendRequestEx(sURL, bSendUser, "json", "", pCallback);
-    };
+      GJAPI.SendRequestEx(sURL, bSendUser, "json", "", pCallback)
+    }
 
     /**
      * @param {string} sURL
@@ -328,42 +326,42 @@
         "game_id=" +
         GJAPI.iGameID +
         "&format=" +
-        sFormat;
+        sFormat
 
       // add credentials of current user (for user-related operations)
       if (GJAPI.bLoggedIn && bSendUser)
         sURL +=
-          "&username=" + GJAPI.sUserName + "&user_token=" + GJAPI.sUserToken;
+          "&username=" + GJAPI.sUserName + "&user_token=" + GJAPI.sUserToken
 
       // generate MD5 signature
-      sURL += "&signature=" + md5(sURL + GJAPI.sGameKey);
+      sURL += "&signature=" + md5(sURL + GJAPI.sGameKey)
 
       // send off the request
-      __CreateAjax(sURL, sBodyData, (sResponse) => {
-        console.info(GJAPI.sLogName + " <" + sURL + "> " + sResponse);
-        if (sResponse === "" || typeof pCallback !== "function") return;
+      __CreateAjax(sURL, sBodyData, sResponse => {
+        console.info(GJAPI.sLogName + " <" + sURL + "> " + sResponse)
+        if (sResponse === "" || typeof pCallback !== "function") return
 
         switch (sFormat) {
           case "json":
-            pCallback(JSON.parse(sResponse).response);
-            break;
+            pCallback(JSON.parse(sResponse).response)
+            break
 
           case "dump":
-            var iLineBreakIndex = sResponse.indexOf("\n");
-            var sResult = sResponse.substr(0, iLineBreakIndex - 1);
-            var sData = sResponse.substr(iLineBreakIndex + 1);
+            var iLineBreakIndex = sResponse.indexOf("\n")
+            var sResult = sResponse.substr(0, iLineBreakIndex - 1)
+            var sData = sResponse.substr(iLineBreakIndex + 1)
 
             pCallback({
               success: sResult === "SUCCESS",
               data: sData,
-            });
-            break;
+            })
+            break
 
           default:
-            if (typeof pCallback == "function") pCallback(sResponse);
+            if (typeof pCallback == "function") pCallback(sResponse)
         }
-      });
-    };
+      })
+    }
 
     // automatically retrieve and log in current user on Game Jolt
     GJAPI.bLoggedIn =
@@ -371,110 +369,110 @@
       GJAPI.asQueryParam["gjapi_username"] &&
       GJAPI.asQueryParam["gjapi_token"]
         ? true
-        : false;
+        : false
     GJAPI.sUserName = GJAPI.bLoggedIn
       ? GJAPI.asQueryParam["gjapi_username"]
-      : "";
-    GJAPI.sUserToken = GJAPI.bLoggedIn ? GJAPI.asQueryParam["gjapi_token"] : "";
+      : ""
+    GJAPI.sUserToken = GJAPI.bLoggedIn ? GJAPI.asQueryParam["gjapi_token"] : ""
 
     // send some information to the console
-    console.info(GJAPI.asQueryParam);
+    console.info(GJAPI.asQueryParam)
     console.info(
       GJAPI.sLogName +
         (GJAPI.bOnGJ ? " E" : " Not e") +
         "mbedded on Game Jolt <" +
         window.location.origin +
         window.location.pathname +
-        ">"
-    );
+        ">",
+    )
     console.info(
       GJAPI.sLogName +
         (GJAPI.bLoggedIn ? " U" : " No u") +
         "ser recognized <" +
         GJAPI.sUserName +
-        ">"
-    );
+        ">",
+    )
     if (!window.location.hostname)
       console.warn(
         GJAPI.sLogName +
-          " XMLHttpRequest may not work properly on a local environment"
-      );
+          " XMLHttpRequest may not work properly on a local environment",
+      )
 
     // *****************
     // Session functions
-    GJAPI.bSessionActive = true;
+    GJAPI.bSessionActive = true
 
     /**
      * @param {function} pCallback
      */
-    GJAPI.SessionOpen = (pCallback) => {
+    GJAPI.SessionOpen = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("SessionOpen() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("SessionOpen() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       // check for already open session
       if (GJAPI.iSessionHandle) {
-        pCallback();
-        return;
+        pCallback()
+        return
       }
 
       // send open-session request
-      GJAPI.SendRequest("/sessions/open/", GJAPI.SEND_FOR_USER, (pResponse) => {
+      GJAPI.SendRequest("/sessions/open/", GJAPI.SEND_FOR_USER, pResponse => {
         // check for success
         if (pResponse.success == "true") {
           // add automatic session ping and close
-          GJAPI.iSessionHandle = window.setInterval(GJAPI.SessionPing, 30000);
-          window.addEventListener("beforeunload", GJAPI.SessionClose, false);
+          GJAPI.iSessionHandle = window.setInterval(GJAPI.SessionPing, 30000)
+          window.addEventListener("beforeunload", GJAPI.SessionClose, false)
         }
 
-        if (typeof pCallback == "function") pCallback(pResponse);
-      });
-    };
+        if (typeof pCallback == "function") pCallback(pResponse)
+      })
+    }
 
     /**
      * Send ping-session request
      * @param {function} pCallback
      */
-    GJAPI.SessionPing = (pCallback) => {
+    GJAPI.SessionPing = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("SessionPing() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("SessionPing() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       GJAPI.SendRequest(
         "/sessions/ping/?status=" + GJAPI.sStatus,
         GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send close-session request
      * @param {function} pCallback
      */
-    GJAPI.SessionClose = (pCallback) => {
+    GJAPI.SessionClose = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("SessionClose() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("SessionClose() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       if (GJAPI.iSessionHandle) {
         // remove automatic session ping and close
-        window.clearInterval(GJAPI.iSessionHandle);
-        window.removeEventListener("beforeunload", GJAPI.SessionClose);
+        window.clearInterval(GJAPI.iSessionHandle)
+        window.removeEventListener("beforeunload", GJAPI.SessionClose)
 
-        GJAPI.iSessionHandle = 0;
+        GJAPI.iSessionHandle = 0
       }
 
-      GJAPI.SendRequest("/sessions/close/", GJAPI.SEND_FOR_USER, pCallback);
-    };
+      GJAPI.SendRequest("/sessions/close/", GJAPI.SEND_FOR_USER, pCallback)
+    }
 
     // automatically start player session
-    if (GJAPI.bLoggedIn) GJAPI.SessionOpen();
+    if (GJAPI.bLoggedIn) GJAPI.SessionOpen()
 
     // **************
     // User functions
@@ -494,55 +492,55 @@
             sUserToken +
             ") failed: user " +
             GJAPI.sUserName +
-            " already logged in"
-        );
-        pCallback(GJAPI.err.get("login"));
-        return;
+            " already logged in",
+        )
+        pCallback(GJAPI.err.get("login"))
+        return
       }
 
       GJAPI.SendRequest(
         "/users/auth/" + "?username=" + sUserName + "&user_token=" + sUserToken,
         GJAPI.SEND_GENERAL,
-        (pResponse) => {
+        pResponse => {
           // check for success
           if (pResponse.success == "true") {
             // save login properties
-            GJAPI.bLoggedIn = true;
-            GJAPI.sUserName = sUserName;
-            GJAPI.sUserToken = sUserToken;
+            GJAPI.bLoggedIn = true
+            GJAPI.sUserName = sUserName
+            GJAPI.sUserToken = sUserToken
 
             // open session
-            GJAPI.SessionOpen();
+            GJAPI.SessionOpen()
           }
 
           // execute nested callback
-          if (typeof pCallback === "function") pCallback(pResponse);
-        }
-      );
-    };
+          if (typeof pCallback === "function") pCallback(pResponse)
+        },
+      )
+    }
 
     /**
      * @param {function} pCallback
      */
-    GJAPI.UserLogout = (pCallback) => {
+    GJAPI.UserLogout = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("UserLogout() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("UserLogout() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       // close session
-      GJAPI.SessionClose();
+      GJAPI.SessionClose()
 
       // reset login properties
-      GJAPI.bLoggedIn = false;
-      GJAPI.sUserName = "";
-      GJAPI.sUserToken = "";
+      GJAPI.bLoggedIn = false
+      GJAPI.sUserName = ""
+      GJAPI.sUserToken = ""
 
       // reset trophy cache
-      GJAPI.abTrophyCache = {};
-      pCallback({ success: true });
-    };
+      GJAPI.abTrophyCache = {}
+      pCallback({ success: true })
+    }
 
     /**
      * Send fetch-user request
@@ -553,9 +551,9 @@
       GJAPI.SendRequest(
         "/users/?user_id=" + iUserID,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send fetch-ser request
@@ -566,31 +564,31 @@
       GJAPI.SendRequest(
         "/users/?username=" + sUserName,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send fetch-user request
      * @param {function} pCallback
      */
-    GJAPI.UserFetchCurrent = (pCallback) => {
+    GJAPI.UserFetchCurrent = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("UserFetchCurrent() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("UserFetchCurrent() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
-      GJAPI.UserFetchName(GJAPI.sUserName, pCallback);
-    };
+      GJAPI.UserFetchName(GJAPI.sUserName, pCallback)
+    }
 
     // ****************
     // Trophy functions
-    GJAPI.abTrophyCache = {};
+    GJAPI.abTrophyCache = {}
 
-    GJAPI.TROPHY_ONLY_ACHIEVED = 1;
-    GJAPI.TROPHY_ONLY_NOTACHIEVED = -1;
-    GJAPI.TROPHY_ALL = 0;
+    GJAPI.TROPHY_ONLY_ACHIEVED = 1
+    GJAPI.TROPHY_ONLY_NOTACHIEVED = -1
+    GJAPI.TROPHY_ALL = 0
 
     /**
      * Send achieve-trophy request
@@ -600,16 +598,16 @@
     GJAPI.TrophyAchieve = (iTrophyID, pCallback) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
-          "TrophyAchieve(" + iTrophyID + ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+          "TrophyAchieve(" + iTrophyID + ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       // check for already achieved trophy
       if (GJAPI.abTrophyCache[iTrophyID]) {
-        pCallback(GJAPI.err.get("Trophy already achieved."));
-        return;
+        pCallback(GJAPI.err.get("Trophy already achieved."))
+        return
       }
 
       GJAPI.SendRequest(
@@ -619,14 +617,14 @@
           // check for success
           if (pResponse.success == "true") {
             // save status
-            GJAPI.abTrophyCache[iTrophyID] = true;
+            GJAPI.abTrophyCache[iTrophyID] = true
           }
 
           // execute nested callback
-          if (typeof pCallback === "function") pCallback(pResponse);
-        }
-      );
-    };
+          if (typeof pCallback === "function") pCallback(pResponse)
+        },
+      )
+    }
 
     /**
      * Send fetch-trophy request
@@ -636,10 +634,10 @@
     GJAPI.TrophyFetch = (iAchieved, pCallback) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
-          "TrophyFetch(" + iAchieved + ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+          "TrophyFetch(" + iAchieved + ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       // only trophies with the requested status
@@ -647,14 +645,14 @@
         iAchieved === GJAPI.TROPHY_ALL
           ? ""
           : "?achieved=" +
-            (iAchieved >= GJAPI.TROPHY_ONLY_ACHIEVED ? "true" : "false");
+            (iAchieved >= GJAPI.TROPHY_ONLY_ACHIEVED ? "true" : "false")
 
       GJAPI.SendRequest(
         "/trophies/" + sTrophyData,
         GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send fetch-trophy request
@@ -664,23 +662,23 @@
     GJAPI.TrophyFetchSingle = (iTrophyID, pCallback) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
-          "TrophyFetchSingle(" + iTrophyID + ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+          "TrophyFetchSingle(" + iTrophyID + ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       GJAPI.SendRequest(
         "/trophies/?trophy_id=" + iTrophyID,
         GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     // ***************
     // Score functions
-    GJAPI.SCORE_ONLY_USER = true;
-    GJAPI.SCORE_ALL = false;
+    GJAPI.SCORE_ONLY_USER = true
+    GJAPI.SCORE_ALL = false
 
     /**
      * Send add-score request
@@ -695,7 +693,7 @@
       iScoreValue,
       sScoreText,
       sExtraData,
-      pCallback
+      pCallback,
     ) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
@@ -705,10 +703,10 @@
             iScoreValue +
             ", " +
             sScoreText +
-            ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+            ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       GJAPI.ScoreAddGuest(
@@ -717,9 +715,9 @@
         sScoreText,
         "",
         sExtraData,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send add-score request
@@ -736,10 +734,10 @@
       sScoreText,
       sGuestName,
       sExtraData,
-      pCallback
+      pCallback,
     ) => {
       // use current user data or guest name
-      var bIsGuest = sGuestName && sGuestName.length ? true : false;
+      var bIsGuest = sGuestName && sGuestName.length ? true : false
 
       GJAPI.SendRequest(
         "/scores/add/?sort=" +
@@ -750,9 +748,9 @@
           (iScoreTableID ? "&table_id=" + iScoreTableID : "") +
           (sExtraData ? "&extra_data=" + sExtraData : ""),
         bIsGuest ? GJAPI.SEND_GENERAL : GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send fetch-score request
@@ -770,28 +768,28 @@
             bOnlyUser +
             ", " +
             iLimit +
-            ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+            ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
 
       // only scores from the current user or all scores
-      var bFetchAll = bOnlyUser === GJAPI.SCORE_ONLY_USER ? false : true;
+      var bFetchAll = bOnlyUser === GJAPI.SCORE_ONLY_USER ? false : true
 
       GJAPI.SendRequest(
         "/scores/?limit=" +
           iLimit +
           (iScoreTableID ? "&table_id=" + iScoreTableID : ""),
         bFetchAll ? GJAPI.SEND_GENERAL : GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     // ********************
     // Data store functions
-    GJAPI.DATA_STORE_USER = true;
-    GJAPI.DATA_STORE_GLOBAL = false;
+    GJAPI.DATA_STORE_USER = true
+    GJAPI.DATA_STORE_GLOBAL = false
 
     /**
      * Send set-data request
@@ -804,9 +802,9 @@
       GJAPI.SendRequest(
         "/data-store/set/?key=" + sKey + "&data=" + sData,
         iStore,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send fetch-data request
@@ -815,8 +813,8 @@
      * @param {function} pCallback
      */
     GJAPI.DataStoreFetch = (iStore, sKey, pCallback) => {
-      GJAPI.SendRequest("/data-store/?key=" + sKey, iStore, pCallback);
-    };
+      GJAPI.SendRequest("/data-store/?key=" + sKey, iStore, pCallback)
+    }
 
     /**
      * Send update-data request
@@ -835,9 +833,9 @@
           "&value=" +
           sValue,
         iStore,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Send remove-data request
@@ -847,8 +845,8 @@
      */
     GJAPI.DataStoreRemove = (iStore, sKey, pCallback) => {
       // send remove-data request
-      GJAPI.SendRequest("/data-store/remove/?key=" + sKey, iStore, pCallback);
-    };
+      GJAPI.SendRequest("/data-store/remove/?key=" + sKey, iStore, pCallback)
+    }
 
     /**
      * Send get-keys request
@@ -856,8 +854,8 @@
      * @param {function} pCallback
      */
     GJAPI.DataStoreGetKeys = (iStore, pCallback) => {
-      GJAPI.SendRequest("/data-store/get-keys/", iStore, pCallback);
-    };
+      GJAPI.SendRequest("/data-store/get-keys/", iStore, pCallback)
+    }
 
     /**
      * Create asynchronous request
@@ -866,63 +864,63 @@
      * @param {function} pCallback
      */
     function __CreateAjax(sUrl, sBodyData, pCallback) {
-      if (typeof sBodyData !== "string") sBodyData = "";
+      if (typeof sBodyData !== "string") sBodyData = ""
 
-      Scratch.canFetch(sUrl).then((allowed) => {
+      Scratch.canFetch(sUrl).then(allowed => {
         if (!allowed) {
-          pCallback(GJAPI.err.get("noFetch"));
-          return;
+          pCallback(GJAPI.err.get("noFetch"))
+          return
         }
 
         // canFetch() checked above
         // eslint-disable-next-line extension/no-xmlhttprequest
-        var pRequest = new XMLHttpRequest();
+        var pRequest = new XMLHttpRequest()
 
         // bind callback function
         pRequest.onreadystatechange = () => {
-          if (pRequest.readyState === 4) pCallback(pRequest.responseText);
-        };
+          if (pRequest.readyState === 4) pCallback(pRequest.responseText)
+        }
 
         // send off the request
         if (sBodyData !== "") {
-          pRequest.open("POST", sUrl);
+          pRequest.open("POST", sUrl)
           pRequest.setRequestHeader(
             "Content-Type",
-            "application/x-www-form-urlencoded"
-          );
-          pRequest.send(sBodyData);
+            "application/x-www-form-urlencoded",
+          )
+          pRequest.send(sBodyData)
         } else {
-          pRequest.open("GET", sUrl);
-          pRequest.send();
+          pRequest.open("GET", sUrl)
+          pRequest.send()
         }
-      });
+      })
     }
 
-    GJAPI.BETTER_THAN = true;
-    GJAPI.WORSE_THAN = false;
-    GJAPI.FETCH_USERNAME = true;
-    GJAPI.FETCH_ID = false;
-    GJAPI.FETCH_ALL = true;
-    GJAPI.FETCH_SINGLE = false;
+    GJAPI.BETTER_THAN = true
+    GJAPI.WORSE_THAN = false
+    GJAPI.FETCH_USERNAME = true
+    GJAPI.FETCH_ID = false
+    GJAPI.FETCH_ALL = true
+    GJAPI.FETCH_SINGLE = false
 
     /**
      * @param {function} pCallback
      */
-    GJAPI.TimeFetch = (pCallback) => {
+    GJAPI.TimeFetch = pCallback => {
       GJAPI.SendRequest(
         "/time/?game_id=" + GJAPI.iGameID,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
     /**
      * @param {function} pCallback
      */
-    GJAPI.FriendsFetch = (pCallback) => {
+    GJAPI.FriendsFetch = pCallback => {
       if (!GJAPI.bLoggedIn) {
-        GJAPI.LogTrace("FriendsFetch() failed: no user logged in");
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+        GJAPI.LogTrace("FriendsFetch() failed: no user logged in")
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
       GJAPI.SendRequest(
         "/friends/?game_id=" +
@@ -932,9 +930,9 @@
           "&user_token=" +
           GJAPI.sUserToken,
         GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
     /**
      * @param {number} iTrophyID
      * @param {function} pCallback
@@ -942,15 +940,15 @@
     GJAPI.TrophyRemove = (iTrophyID, pCallback) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
-          "TrophyRemove(" + iTrophyID + ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+          "TrophyRemove(" + iTrophyID + ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
       // Check if the trophy is not achieved
       if (!GJAPI.abTrophyCache[iTrophyID]) {
-        pCallback(GJAPI.err.get("Trophy already achieved."));
-        return;
+        pCallback(GJAPI.err.get("Trophy already achieved."))
+        return
       }
       GJAPI.SendRequest(
         "/trophies/remove-achieved/?game_id=" +
@@ -962,17 +960,17 @@
           "&trophy_id=" +
           iTrophyID,
         GJAPI.SEND_FOR_USER,
-        (pResponse) => {
+        pResponse => {
           // Update trophy status if the response succeded
           if (pResponse.success == "true") {
-            GJAPI.abTrophyCache[iTrophyID] = false;
+            GJAPI.abTrophyCache[iTrophyID] = false
           }
           if (typeof pCallback == "function") {
-            pCallback(pResponse);
+            pCallback(pResponse)
           }
-        }
-      );
-    };
+        },
+      )
+    }
 
     /**
      * @param {number} iScoreTableID
@@ -988,25 +986,25 @@
           "&table_id=" +
           iScoreTableID,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * @param {function} pCallback
      */
-    GJAPI.ScoreGetTables = (pCallback) => {
+    GJAPI.ScoreGetTables = pCallback => {
       GJAPI.SendRequest(
         "/scores/tables/?game_id=" + GJAPI.iGameID,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * @param {function} pCallback
      */
-    GJAPI.SessionCheck = (pCallback) => {
+    GJAPI.SessionCheck = pCallback => {
       GJAPI.SendRequest(
         "/sessions/check/?game_id=" +
           GJAPI.iGameID +
@@ -1015,9 +1013,9 @@
           "&user_token=" +
           GJAPI.sUserToken,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * SessionOpen and SessionClose combined
@@ -1027,16 +1025,16 @@
     GJAPI.SessionSetStatus = (bIsOpen, pCallback) => {
       if (!GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
-          "SessionSetStatus(" + bIsOpen + ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+          "SessionSetStatus(" + bIsOpen + ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
-      GJAPI.bSessionActive = bIsOpen;
+      GJAPI.bSessionActive = bIsOpen
       if (bIsOpen) {
         if (GJAPI.iSessionHandle) {
-          pCallback({ success: true });
-          return;
+          pCallback({ success: true })
+          return
         }
         GJAPI.SendRequest(
           "/sessions/open/",
@@ -1045,26 +1043,22 @@
             if (pResponse.success == "true") {
               GJAPI.iSessionHandle = window.setInterval(
                 GJAPI.SessionPing,
-                30000
-              );
-              window.addEventListener(
-                "beforeunload",
-                GJAPI.SessionClose,
-                false
-              );
+                30000,
+              )
+              window.addEventListener("beforeunload", GJAPI.SessionClose, false)
             }
-          }
-        );
-        if (typeof pCallback == "function") pCallback({ success: true });
-        return;
+          },
+        )
+        if (typeof pCallback == "function") pCallback({ success: true })
+        return
       }
       if (GJAPI.iSessionHandle) {
-        window.clearInterval(GJAPI.iSessionHandle);
-        window.removeEventListener("beforeunload", GJAPI.SessionClose);
-        GJAPI.iSessionHandle = 0;
+        window.clearInterval(GJAPI.iSessionHandle)
+        window.removeEventListener("beforeunload", GJAPI.SessionClose)
+        GJAPI.iSessionHandle = 0
       }
-      GJAPI.SendRequest("/sessions/close/", GJAPI.SEND_FOR_USER, pCallback);
-    };
+      GJAPI.SendRequest("/sessions/close/", GJAPI.SEND_FOR_USER, pCallback)
+    }
 
     /**
      * UserFetchName and UserFetchID combined
@@ -1077,9 +1071,9 @@
       GJAPI.SendRequest(
         "/users/" + (bIsUsername ? "?username=" : "?user_id=") + sValue,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * ScoreFetch but with better_than and worse_than parameters
@@ -1098,7 +1092,7 @@
       iLimit,
       bBetterOrWorse,
       iValue,
-      pCallback
+      pCallback,
     ) => {
       if (!GJAPI.bLoggedIn && bOnlyUser) {
         GJAPI.LogTrace(
@@ -1112,12 +1106,12 @@
             bBetterOrWorse +
             ", " +
             iValue +
-            ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+            ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
-      var bFetchAll = bOnlyUser == GJAPI.SCORE_ONLY_USER ? false : true;
+      var bFetchAll = bOnlyUser == GJAPI.SCORE_ONLY_USER ? false : true
       GJAPI.SendRequest(
         "/scores/" +
           "?limit=" +
@@ -1126,9 +1120,9 @@
           (bBetterOrWorse ? "&better_than=" : "&worse_than=") +
           iValue,
         bFetchAll ? GJAPI.SEND_GENERAL : GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * @param {number} iScoreTableID
@@ -1144,9 +1138,9 @@
           "&guest=" +
           sName,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * ScoreFetchGuest but with better_than and worse_than parameters
@@ -1165,7 +1159,7 @@
       iLimit,
       bBetterOrWorse,
       iValue,
-      pCallback
+      pCallback,
     ) => {
       GJAPI.SendRequest(
         "/scores/?limit=" +
@@ -1176,9 +1170,9 @@
           (bBetterOrWorse ? "&better_than=" : "&worse_than=") +
           iValue,
         GJAPI.SEND_GENERAL,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * TrophyFetch and TrophyFetchSingle combined
@@ -1194,49 +1188,49 @@
             bIsAll +
             ", " +
             iValue +
-            ") failed: no user logged in"
-        );
-        pCallback(GJAPI.err.get("noLogin"));
-        return;
+            ") failed: no user logged in",
+        )
+        pCallback(GJAPI.err.get("noLogin"))
+        return
       }
       if (bIsAll) {
         var sTrophyData =
           iValue === GJAPI.TROPHY_ALL
             ? ""
             : "?achieved=" +
-              (iValue >= GJAPI.TROPHY_ONLY_ACHIEVED ? "true" : "false");
+              (iValue >= GJAPI.TROPHY_ONLY_ACHIEVED ? "true" : "false")
         GJAPI.SendRequest(
           "/trophies/" + sTrophyData,
           GJAPI.SEND_FOR_USER,
-          pCallback
-        );
-        return;
+          pCallback,
+        )
+        return
       }
       GJAPI.SendRequest(
         "/trophies/?trophy_id=" + iValue,
         GJAPI.SEND_FOR_USER,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
     /**
      * Modified UserLoginManual to login users automatically if their username and token are detected
      * @param {function} pCallback
      */
-    GJAPI.UserLoginAuto = (pCallback) => {
+    GJAPI.UserLoginAuto = pCallback => {
       if (!GJAPI.bOnGJ) {
-        GJAPI.LogTrace("UserLoginAuto() failed: No username or token detected");
-        pCallback(GJAPI.err.get("No username or token detected."));
-        return;
+        GJAPI.LogTrace("UserLoginAuto() failed: No username or token detected")
+        pCallback(GJAPI.err.get("No username or token detected."))
+        return
       }
       if (GJAPI.bLoggedIn) {
         GJAPI.LogTrace(
           "UserLoginAuto() failed: user " +
             GJAPI.sUserName +
-            " already logged in"
-        );
-        pCallback(GJAPI.err.get("login"));
-        return;
+            " already logged in",
+        )
+        pCallback(GJAPI.err.get("login"))
+        return
       }
       GJAPI.SendRequest(
         "/users/auth/" +
@@ -1245,19 +1239,19 @@
           "&user_token=" +
           GJAPI.asQueryParam["gjapi_token"],
         GJAPI.SEND_GENERAL,
-        (pResponse) => {
+        pResponse => {
           if (pResponse.success == "true") {
-            GJAPI.bLoggedIn = true;
-            GJAPI.sUserName = GJAPI.asQueryParam["gjapi_username"];
-            GJAPI.sUserToken = GJAPI.asQueryParam["gjapi_token"];
-            GJAPI.SessionOpen();
+            GJAPI.bLoggedIn = true
+            GJAPI.sUserName = GJAPI.asQueryParam["gjapi_username"]
+            GJAPI.sUserToken = GJAPI.asQueryParam["gjapi_token"]
+            GJAPI.SessionOpen()
           }
           if (typeof pCallback === "function") {
-            pCallback(pResponse);
+            pCallback(pResponse)
           }
-        }
-      );
-    };
+        },
+      )
+    }
 
     /**
      * DataStoreGetKeys but with a pattern parameter
@@ -1270,13 +1264,13 @@
       GJAPI.SendRequest(
         "/data-store/get-keys/?pattern=" + sPattern,
         iStore,
-        pCallback
-      );
-    };
+        pCallback,
+      )
+    }
 
-    GJAPI.SEQUENTIALLY = "sequentially";
-    GJAPI.BREAK_ON_ERROR = "break_on_error";
-    GJAPI.PARALLEL = "parallel";
+    GJAPI.SEQUENTIALLY = "sequentially"
+    GJAPI.BREAK_ON_ERROR = "break_on_error"
+    GJAPI.PARALLEL = "parallel"
 
     /**
      * @param {string[]} sRequests
@@ -1285,41 +1279,41 @@
      */
     GJAPI.SendBatchRequest = (sRequests, sParam, pCallback) => {
       if (!sRequests) {
-        pCallback(GJAPI.err.get("No requests found."));
-        return;
+        pCallback(GJAPI.err.get("No requests found."))
+        return
       }
-      let sFinalURL = GJAPI.sAPI + "/batch?game_id=" + GJAPI.iGameID;
+      let sFinalURL = GJAPI.sAPI + "/batch?game_id=" + GJAPI.iGameID
       for (let i = 0; i < sRequests.length; i++) {
         sFinalURL +=
           "&requests[]=" +
           encodeURIComponent(
             encodeURI(sRequests[i]) +
               "&signature=" +
-              md5(sRequests[i] + GJAPI.sGameKey)
-          );
+              md5(sRequests[i] + GJAPI.sGameKey),
+          )
       }
       switch (sParam) {
         case "break_on_error":
-          sFinalURL += "&break_on_error=true";
-          break;
+          sFinalURL += "&break_on_error=true"
+          break
         case "parallel":
-          sFinalURL += "&parallel=true";
-          break;
+          sFinalURL += "&parallel=true"
+          break
         case "sequentially": // request is processed sequentially by default
         default:
-          break;
+          break
       }
-      sFinalURL += "&format=json";
-      sFinalURL += "&signature=" + md5(sFinalURL + GJAPI.sGameKey);
+      sFinalURL += "&format=json"
+      sFinalURL += "&signature=" + md5(sFinalURL + GJAPI.sGameKey)
 
-      __CreateAjax(sFinalURL, "", (sResponse) => {
-        console.info(GJAPI.sLogName + " <" + sFinalURL + "> " + sResponse);
-        pCallback(JSON.parse(sResponse).response);
-      });
-    };
+      __CreateAjax(sFinalURL, "", sResponse => {
+        console.info(GJAPI.sLogName + " <" + sFinalURL + "> " + sResponse)
+        pCallback(JSON.parse(sResponse).response)
+      })
+    }
 
-    return GJAPI;
-  })();
+    return GJAPI
+  })()
 
   /**
    * Used for storing API error messages
@@ -1335,7 +1329,7 @@
      * Used for returning a standartized error message
      * @param {string} code
      */
-    get: (code) =>
+    get: code =>
       err.debug
         ? err[code]
           ? "Error: " + err[code]
@@ -1346,19 +1340,19 @@
      * Used for returning a standartized error message
      * @param {string} text
      */
-    show: (text) => (err.debug ? "Error: " + text : ""),
-  };
+    show: text => (err.debug ? "Error: " + text : ""),
+  }
 
   /**
    * Used for storing API response objects
    */
-  let data = {};
+  let data = {}
 
   /**
    * The API response object's success property is a string and not a boolean
    * So there is stuff like "pResponse.success == trueStr"
    */
-  const trueStr = "true";
+  const trueStr = "true"
 
   /*!
    * GameJolt icon by GameJolt
@@ -1381,9 +1375,9 @@
     time: "data:image/png;base64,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",
     batch:
       "data:image/png;base64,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",
-  };
+  }
 
-  const docs = "https://extensions.turbowarp.org/gamejolt";
+  const docs = "https://extensions.turbowarp.org/gamejolt"
 
   /**
    * Mostly visual stuff for Scratch GUI
@@ -1420,7 +1414,7 @@
             blockIconURI: icons.main,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "set game ID to [ID] and private key to [key]"
+              "set game ID to [ID] and private key to [key]",
             ),
             arguments: {
               ID: {
@@ -1533,7 +1527,7 @@
             blockIconURI: icons.user,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch user's [usernameOrID] by [fetchType]"
+              "fetch user's [usernameOrID] by [fetchType]",
             ),
             arguments: {
               usernameOrID: {
@@ -1692,7 +1686,7 @@
             blockIconURI: icons.trophy,
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "fetched trophy [trophyDataType] at index [index]"
+              "fetched trophy [trophyDataType] at index [index]",
             ),
             arguments: {
               trophyDataType: {
@@ -1721,7 +1715,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "add score [value] in table of ID [ID] with text [text] and comment [extraData]"
+              "add score [value] in table of ID [ID] with text [text] and comment [extraData]",
             ),
             arguments: {
               ID: {
@@ -1747,7 +1741,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "add [username] score [value] in table of ID [ID] with text [text] and comment [extraData]"
+              "add [username] score [value] in table of ID [ID] with text [text] and comment [extraData]",
             ),
             arguments: {
               ID: {
@@ -1777,7 +1771,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch [amount] [globalOrPerUser] score/s in table of ID [ID]"
+              "fetch [amount] [globalOrPerUser] score/s in table of ID [ID]",
             ),
             arguments: {
               amount: {
@@ -1800,7 +1794,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch [amount] [globalOrPerUser] score/s [betterOrWorse] than [value] in table of ID [ID]"
+              "fetch [amount] [globalOrPerUser] score/s [betterOrWorse] than [value] in table of ID [ID]",
             ),
             arguments: {
               amount: {
@@ -1832,7 +1826,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch [amount] [username] score/s in table of ID [ID]"
+              "fetch [amount] [username] score/s in table of ID [ID]",
             ),
             arguments: {
               amount: {
@@ -1854,7 +1848,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch [amount] [username] score/s [betterOrWorse] than [value] in table of ID [ID]"
+              "fetch [amount] [username] score/s [betterOrWorse] than [value] in table of ID [ID]",
             ),
             arguments: {
               amount: {
@@ -1885,7 +1879,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "fetched score [scoreDataType] at index [index]"
+              "fetched score [scoreDataType] at index [index]",
             ),
             arguments: {
               scoreDataType: {
@@ -1910,7 +1904,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "fetched rank of [value] in table of ID [ID]"
+              "fetched rank of [value] in table of ID [ID]",
             ),
             arguments: {
               value: {
@@ -1929,7 +1923,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "fetched table [tableDataType] at index[index] (Deprecated)"
+              "fetched table [tableDataType] at index[index] (Deprecated)",
             ),
             arguments: {
               tableDataType: {
@@ -1954,7 +1948,7 @@
             blockIconURI: icons.score,
             blockType: Scratch.BlockType.REPORTER,
             text: Scratch.translate(
-              "fetched table [tableDataType] at index [index]"
+              "fetched table [tableDataType] at index [index]",
             ),
             arguments: {
               tableDataType: {
@@ -1983,7 +1977,7 @@
             blockIconURI: icons.store,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "set [globalOrPerUser] data at [key] to [data]"
+              "set [globalOrPerUser] data at [key] to [data]",
             ),
             arguments: {
               globalOrPerUser: {
@@ -2023,7 +2017,7 @@
             blockIconURI: icons.store,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "update [globalOrPerUser] data at [key] by [operationType] [value]"
+              "update [globalOrPerUser] data at [key] by [operationType] [value]",
             ),
             arguments: {
               globalOrPerUser: {
@@ -2104,7 +2098,7 @@
             blockIconURI: icons.store,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "fetch [globalOrPerUser] keys matching with [pattern]"
+              "fetch [globalOrPerUser] keys matching with [pattern]",
             ),
             arguments: {
               globalOrPerUser: {
@@ -2189,7 +2183,7 @@
             blockIconURI: icons.batch,
             blockType: Scratch.BlockType.COMMAND,
             text: Scratch.translate(
-              "add [namespace] request with [parameters] to batch"
+              "add [namespace] request with [parameters] to batch",
             ),
             arguments: {
               namespace: {
@@ -2415,311 +2409,309 @@
             ],
           },
         },
-      };
+      }
     }
     debug({ toggle }) {
-      err.debug = toggle == trueStr;
+      err.debug = toggle == trueStr
     }
     debugBool() {
-      return err.debug;
+      return err.debug
     }
     debugLastErr() {
-      return err.last ? "Error: " + err.last : "";
+      return err.last ? "Error: " + err.last : ""
     }
     gamejoltBool() {
-      return GameJolt.bOnGJ;
+      return GameJolt.bOnGJ
     }
     setGame({ ID, key }) {
-      GameJolt.iGameID = ID;
-      GameJolt.sGameKey = key;
+      GameJolt.iGameID = ID
+      GameJolt.sGameKey = key
     }
     session({ openOrClose }) {
-      return new Promise((resolve) =>
-        GameJolt.SessionSetStatus(openOrClose, (pResponse) => {
-          if (pResponse.success != trueStr) err.last = pResponse.message;
-          resolve();
-        })
-      );
+      return new Promise(resolve =>
+        GameJolt.SessionSetStatus(openOrClose, pResponse => {
+          if (pResponse.success != trueStr) err.last = pResponse.message
+          resolve()
+        }),
+      )
     }
 
     /**
      * Not necessary since the library handles pinging for you
      */
     sessionPing() {
-      return new Promise((resolve) =>
-        GameJolt.SessionPing((pResponse) => {
-          if (pResponse.success != trueStr) err.last = pResponse.message;
-          resolve();
-        })
-      );
+      return new Promise(resolve =>
+        GameJolt.SessionPing(pResponse => {
+          if (pResponse.success != trueStr) err.last = pResponse.message
+          resolve()
+        }),
+      )
     }
     sessionSetStatus({ status }) {
-      GameJolt.sStatus = status;
+      GameJolt.sStatus = status
     }
     sessionBool() {
-      return new Promise((resolve) =>
-        GameJolt.SessionCheck((pResponse) =>
-          resolve(pResponse.success == trueStr)
-        )
-      );
+      return new Promise(resolve =>
+        GameJolt.SessionCheck(pResponse =>
+          resolve(pResponse.success == trueStr),
+        ),
+      )
     }
 
     /**
      * Not necessary since the library handles logging in for you
      */
     loginManual({ username, token }) {
-      return new Promise((resolve) =>
-        GameJolt.UserLoginManual(username, token, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.UserLoginManual(username, token, pResponse => {
           if (pResponse.success != trueStr)
-            [err.user, err.last] = [pResponse.message, pResponse.message];
-          resolve();
-        })
-      );
+            [err.user, err.last] = [pResponse.message, pResponse.message]
+          resolve()
+        }),
+      )
     }
 
     /**
      * Not necessary since the library handles logging in for you
      */
     loginAuto() {
-      return new Promise((resolve) =>
-        GameJolt.UserLoginAuto((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.UserLoginAuto(pResponse => {
           if (pResponse.success != trueStr)
-            [err.user, err.last] = [pResponse.message, pResponse.message];
-          resolve();
-        })
-      );
+            [err.user, err.last] = [pResponse.message, pResponse.message]
+          resolve()
+        }),
+      )
     }
     loginAutoBool() {
-      return Scratch.Cast.toBoolean(GameJolt.asQueryParam["gjapi_username"]);
+      return Scratch.Cast.toBoolean(GameJolt.asQueryParam["gjapi_username"])
     }
     logout() {
-      return new Promise((resolve) =>
-        GameJolt.UserLogout((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.UserLogout(pResponse => {
           if (pResponse.success != trueStr)
-            [err.user, err.last] = [pResponse.message, pResponse.message];
-          resolve();
-        })
-      );
+            [err.user, err.last] = [pResponse.message, pResponse.message]
+          resolve()
+        }),
+      )
     }
     loginBool() {
-      return GameJolt.bLoggedIn;
+      return GameJolt.bLoggedIn
     }
     loginUser() {
-      return GameJolt.sUserName || err.get("noLogin");
+      return GameJolt.sUserName || err.get("noLogin")
     }
     userFetch({ fetchType, usernameOrID }) {
-      return new Promise((resolve) =>
-        GameJolt.UserFetchComb(fetchType, usernameOrID, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.UserFetchComb(fetchType, usernameOrID, pResponse => {
           if (pResponse.success != trueStr) {
-            [err.user, err.last] = [pResponse.message, pResponse.message];
-            data.user = undefined;
-            resolve();
-            return;
+            ;[err.user, err.last] = [pResponse.message, pResponse.message]
+            data.user = undefined
+            resolve()
+            return
           }
-          data.user = pResponse.users[0];
-          err.user = undefined;
-          resolve();
-        })
-      );
+          data.user = pResponse.users[0]
+          err.user = undefined
+          resolve()
+        }),
+      )
     }
     userFetchCurrent() {
-      return new Promise((resolve) =>
-        GameJolt.UserFetchCurrent((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.UserFetchCurrent(pResponse => {
           if (pResponse.success != trueStr) {
-            [err.user, err.last] = [pResponse.message, pResponse.message];
-            data.user = undefined;
-            resolve();
-            return;
+            ;[err.user, err.last] = [pResponse.message, pResponse.message]
+            data.user = undefined
+            resolve()
+            return
           }
-          data.user = pResponse.users[0];
-          err.user = undefined;
-          resolve();
-        })
-      );
+          data.user = pResponse.users[0]
+          err.user = undefined
+          resolve()
+        }),
+      )
     }
     returnUserData({ userDataType }) {
-      if (!data.user) return err.get("user");
-      return data.user[userDataType] || err.get("noData");
+      if (!data.user) return err.get("user")
+      return data.user[userDataType] || err.get("noData")
     }
     returnUserDataJson() {
-      return JSON.stringify(data.user) || err.get("user") || "{}";
+      return JSON.stringify(data.user) || err.get("user") || "{}"
     }
     friendsFetch({ index }) {
-      if (!GameJolt.bLoggedIn) return err.get("noLogin");
-      GameJolt.FriendsFetch((pResponse) => {
+      if (!GameJolt.bLoggedIn) return err.get("noLogin")
+      GameJolt.FriendsFetch(pResponse => {
         if (pResponse.success != trueStr) {
-          err.friends = pResponse.message;
-          return;
+          err.friends = pResponse.message
+          return
         }
-        data.friends = pResponse.friends;
-      });
-      if (!data.friends) return err.get("friends");
-      if (!data.friends[index]) return err.get("noIndex");
-      return data.friends[index].friend_id || err.get("noData");
+        data.friends = pResponse.friends
+      })
+      if (!data.friends) return err.get("friends")
+      if (!data.friends[index]) return err.get("noIndex")
+      return data.friends[index].friend_id || err.get("noData")
     }
     friendsFetchNew() {
-      return new Promise((resolve) =>
-        GameJolt.FriendsFetch((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.FriendsFetch(pResponse => {
           if (pResponse.success != trueStr) {
-            [err.friends, err.last] = [pResponse.message, pResponse.message];
-            data.friends = undefined;
-            resolve();
-            return;
+            ;[err.friends, err.last] = [pResponse.message, pResponse.message]
+            data.friends = undefined
+            resolve()
+            return
           }
-          data.friends = pResponse.friends;
-          err.friends = undefined;
-          resolve();
-        })
-      );
+          data.friends = pResponse.friends
+          err.friends = undefined
+          resolve()
+        }),
+      )
     }
     friendsReturn({ index }) {
-      if (!data.friends) return err.get("friends");
-      if (!data.friends[Math.floor(index)]) return err.get("noIndex");
-      return data.friends[Math.floor(index)].friend_id || err.get("noData");
+      if (!data.friends) return err.get("friends")
+      if (!data.friends[Math.floor(index)]) return err.get("noIndex")
+      return data.friends[Math.floor(index)].friend_id || err.get("noData")
     }
     friendsReturnJson() {
-      return JSON.stringify(data.friends) || err.get("friends") || "{}";
+      return JSON.stringify(data.friends) || err.get("friends") || "{}"
     }
     trophyAchieve({ ID }) {
-      return new Promise((resolve) =>
-        GameJolt.TrophyAchieve(ID, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.TrophyAchieve(ID, pResponse => {
           if (pResponse.success != trueStr)
-            [err.trophies, err.last] = [pResponse.message, pResponse.message];
-          resolve();
-        })
-      );
+            [err.trophies, err.last] = [pResponse.message, pResponse.message]
+          resolve()
+        }),
+      )
     }
     trophyRemove({ ID }) {
-      return new Promise((resolve) =>
-        GameJolt.TrophyRemove(ID, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.TrophyRemove(ID, pResponse => {
           if (pResponse.success != trueStr)
-            [err.trophies, err.last] = [pResponse.message, pResponse.message];
-          resolve();
-        })
-      );
+            [err.trophies, err.last] = [pResponse.message, pResponse.message]
+          resolve()
+        }),
+      )
     }
     trophyFetch({ indexOrID, value, trophyDataType }) {
-      if (!GameJolt.bLoggedIn) return err.get("noLogin");
+      if (!GameJolt.bLoggedIn) return err.get("noLogin")
       GameJolt.TrophyFetchComb(
         indexOrID,
         indexOrID ? GameJolt.TROPHY_ALL : value,
-        (pResponse) => {
+        pResponse => {
           if (pResponse.success != trueStr) {
-            err.trophies = pResponse.message;
-            return;
+            err.trophies = pResponse.message
+            return
           }
-          data.trophies = indexOrID
-            ? pResponse.trophies
-            : pResponse.trophies[0];
-        }
-      );
-      if (!data.trophies) return err.get("trophies");
+          data.trophies = indexOrID ? pResponse.trophies : pResponse.trophies[0]
+        },
+      )
+      if (!data.trophies) return err.get("trophies")
       if (indexOrID) {
-        if (!data.trophies[value]) return err.get("noIndex");
-        return data.trophies[value][trophyDataType] || err.get("noData");
+        if (!data.trophies[value]) return err.get("noIndex")
+        return data.trophies[value][trophyDataType] || err.get("noData")
       }
-      return data.trophies[trophyDataType] || err.get("noData");
+      return data.trophies[trophyDataType] || err.get("noData")
     }
     trophyFetchAll({ trophyFetchGroup }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.TrophyFetch(
           Scratch.Cast.toNumber(trophyFetchGroup),
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.trophies, err.last] = [pResponse.message, pResponse.message];
-              data.trophies = undefined;
-              resolve();
-              return;
+              ;[err.trophies, err.last] = [pResponse.message, pResponse.message]
+              data.trophies = undefined
+              resolve()
+              return
             }
-            data.trophies = pResponse.trophies;
-            err.trophies = undefined;
-            resolve();
-          }
-        )
-      );
+            data.trophies = pResponse.trophies
+            err.trophies = undefined
+            resolve()
+          },
+        ),
+      )
     }
     trophyFetchId({ ID }) {
-      return new Promise((resolve) =>
-        GameJolt.TrophyFetchSingle(ID, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.TrophyFetchSingle(ID, pResponse => {
           if (pResponse.success != trueStr) {
-            [err.trophies, err.last] = [pResponse.message, pResponse.message];
-            data.trophies = undefined;
-            resolve();
-            return;
+            ;[err.trophies, err.last] = [pResponse.message, pResponse.message]
+            data.trophies = undefined
+            resolve()
+            return
           }
-          data.trophies = pResponse.trophies;
-          err.trophies = undefined;
-          resolve();
-        })
-      );
+          data.trophies = pResponse.trophies
+          err.trophies = undefined
+          resolve()
+        }),
+      )
     }
     trophyReturn({ trophyDataType, index }) {
-      if (!data.trophies) return err.get("trophies");
-      if (!data.trophies[Math.floor(index)]) return err.get("noIndex");
+      if (!data.trophies) return err.get("trophies")
+      if (!data.trophies[Math.floor(index)]) return err.get("noIndex")
       return (
         data.trophies[Math.floor(index)][trophyDataType] || err.get("noData")
-      );
+      )
     }
     trophyReturnJson() {
-      return JSON.stringify(data.trophies) || err.get("trophies") || "{}";
+      return JSON.stringify(data.trophies) || err.get("trophies") || "{}"
     }
     scoreAdd({ ID, value, text, extraData }) {
-      return new Promise((resolve) =>
-        GameJolt.ScoreAdd(ID, value, text, extraData, (pResponse) => {
-          if (pResponse.success != trueStr) err.last = pResponse.message;
-          resolve();
-        })
-      );
+      return new Promise(resolve =>
+        GameJolt.ScoreAdd(ID, value, text, extraData, pResponse => {
+          if (pResponse.success != trueStr) err.last = pResponse.message
+          resolve()
+        }),
+      )
     }
     scoreAddGuest({ ID, value, text, username, extraData }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.ScoreAddGuest(
           ID,
           value,
           text,
           username,
           extraData,
-          (pResponse) => {
-            if (pResponse.success != trueStr) err.last = pResponse.message;
-            resolve();
-          }
-        )
-      );
+          pResponse => {
+            if (pResponse.success != trueStr) err.last = pResponse.message
+            resolve()
+          },
+        ),
+      )
     }
     scoreFetchSimple({ amount, globalOrPerUser, ID }) {
       if (globalOrPerUser == trueStr && !GameJolt.bLoggedIn) {
-        err.scores = err.noLogin;
-        data.scores = undefined;
-        return;
+        err.scores = err.noLogin
+        data.scores = undefined
+        return
       }
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.ScoreFetch(
           ID,
           globalOrPerUser == trueStr
             ? GameJolt.SCORE_ONLY_USER
             : GameJolt.SCORE_ALL,
           amount,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.scores, err.last] = [pResponse.message, pResponse.message];
-              data.scores = undefined;
-              resolve();
-              return;
+              ;[err.scores, err.last] = [pResponse.message, pResponse.message]
+              data.scores = undefined
+              resolve()
+              return
             }
-            data.scores = pResponse.scores;
-            err.scores = undefined;
-            resolve();
-          }
-        )
-      );
+            data.scores = pResponse.scores
+            err.scores = undefined
+            resolve()
+          },
+        ),
+      )
     }
     scoreFetch({ globalOrPerUser, ID, amount, betterOrWorse, value }) {
       if (globalOrPerUser == trueStr && !GameJolt.bLoggedIn) {
-        err.scores = err.noLogin;
-        data.scores = undefined;
-        return;
+        err.scores = err.noLogin
+        data.scores = undefined
+        return
       }
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.ScoreFetchEx(
           ID,
           globalOrPerUser == trueStr
@@ -2728,342 +2720,334 @@
           amount,
           betterOrWorse,
           value,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.scores, err.last] = [pResponse.message, pResponse.message];
-              data.scores = undefined;
-              resolve();
-              return;
+              ;[err.scores, err.last] = [pResponse.message, pResponse.message]
+              data.scores = undefined
+              resolve()
+              return
             }
-            data.scores = pResponse.scores;
-            err.scores = undefined;
-            resolve();
-          }
-        )
-      );
+            data.scores = pResponse.scores
+            err.scores = undefined
+            resolve()
+          },
+        ),
+      )
     }
     scoreFetchGuestSimple({ amount, username, ID }) {
-      return new Promise((resolve) =>
-        GameJolt.ScoreFetchGuest(ID, username, amount, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.ScoreFetchGuest(ID, username, amount, pResponse => {
           if (pResponse.success != trueStr) {
-            [err.scores, err.last] = [pResponse.message, pResponse.message];
-            data.scores = undefined;
-            resolve();
-            return;
+            ;[err.scores, err.last] = [pResponse.message, pResponse.message]
+            data.scores = undefined
+            resolve()
+            return
           }
-          data.scores = pResponse.scores;
-          err.scores = undefined;
-          resolve();
-        })
-      );
+          data.scores = pResponse.scores
+          err.scores = undefined
+          resolve()
+        }),
+      )
     }
     scoreFetchGuest({ ID, username, amount, betterOrWorse, value }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.ScoreFetchGuestEx(
           ID,
           username,
           amount,
           betterOrWorse,
           value,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.scores, err.last] = [pResponse.message, pResponse.message];
-              data.scores = undefined;
-              resolve();
-              return;
+              ;[err.scores, err.last] = [pResponse.message, pResponse.message]
+              data.scores = undefined
+              resolve()
+              return
             }
-            data.scores = pResponse.scores;
-            err.scores = undefined;
-            resolve();
-          }
-        )
-      );
+            data.scores = pResponse.scores
+            err.scores = undefined
+            resolve()
+          },
+        ),
+      )
     }
     returnScoreData({ index, scoreDataType }) {
-      if (!data.scores) return err.get("scores");
-      if (!data.scores[index]) return err.get("noIndex");
+      if (!data.scores) return err.get("scores")
+      if (!data.scores[index]) return err.get("noIndex")
       if (scoreDataType == "user")
         return (
           data.scores[index].user ||
           data.scores[index].guest ||
           err.get("noData")
-        );
-      return data.scores[index][scoreDataType] || err.get("noData");
+        )
+      return data.scores[index][scoreDataType] || err.get("noData")
     }
     returnScoreDataJson() {
-      return JSON.stringify(data.scores) || err.get("scores") || "{}";
+      return JSON.stringify(data.scores) || err.get("scores") || "{}"
     }
     scoreGetRank({ ID, value }) {
-      return new Promise((resolve) =>
-        GameJolt.ScoreGetRank(ID, value, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.ScoreGetRank(ID, value, pResponse => {
           if (pResponse.success != trueStr) {
-            err.last = pResponse.message;
-            resolve(err.get("last"));
-            return;
+            err.last = pResponse.message
+            resolve(err.get("last"))
+            return
           }
-          resolve(pResponse.rank);
-        })
-      );
+          resolve(pResponse.rank)
+        }),
+      )
     }
     scoreGetTables({ index, tableDataType }) {
-      GameJolt.ScoreGetTables((pResponse) => {
+      GameJolt.ScoreGetTables(pResponse => {
         if (pResponse.success != trueStr) {
-          err.tables = pResponse.message;
-          return;
+          err.tables = pResponse.message
+          return
         }
-        data.tables = pResponse.tables;
-      });
-      if (!data.tables) return err.get("tables");
-      if (!data.tables[index]) return err.get("noIndex");
-      return data.tables[index][tableDataType] || err.get("noData");
+        data.tables = pResponse.tables
+      })
+      if (!data.tables) return err.get("tables")
+      if (!data.tables[index]) return err.get("noIndex")
+      return data.tables[index][tableDataType] || err.get("noData")
     }
     scoreFetchTables() {
-      return new Promise((resolve) =>
-        GameJolt.ScoreGetTables((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.ScoreGetTables(pResponse => {
           if (pResponse.success != trueStr) {
-            [err.tables, err.last] = [pResponse.message, pResponse.message];
-            data.tables = undefined;
-            resolve();
-            return;
+            ;[err.tables, err.last] = [pResponse.message, pResponse.message]
+            data.tables = undefined
+            resolve()
+            return
           }
-          data.tables = pResponse.tables;
-          err.tables = undefined;
-          resolve();
-        })
-      );
+          data.tables = pResponse.tables
+          err.tables = undefined
+          resolve()
+        }),
+      )
     }
     scoreReturnTables({ tableDataType, index }) {
-      if (!data.tables) return err.get("tables");
-      if (!data.tables[Math.floor(index)]) return err.get("noIndex");
-      return data.tables[Math.floor(index)][tableDataType] || err.get("noData");
+      if (!data.tables) return err.get("tables")
+      if (!data.tables[Math.floor(index)]) return err.get("noIndex")
+      return data.tables[Math.floor(index)][tableDataType] || err.get("noData")
     }
     scoreReturnTablesJson() {
-      return JSON.stringify(data.tables) || err.get("tables") || "{}";
+      return JSON.stringify(data.tables) || err.get("tables") || "{}"
     }
     dataStoreSet({ globalOrPerUser, key, data }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.DataStoreSet(
           globalOrPerUser == trueStr,
           key,
           data,
-          (pResponse) => {
-            if (pResponse.success != trueStr) err.last = pResponse.message;
-            resolve();
-          }
-        )
-      );
+          pResponse => {
+            if (pResponse.success != trueStr) err.last = pResponse.message
+            resolve()
+          },
+        ),
+      )
     }
     dataStoreFetch({ globalOrPerUser, key }) {
       if (globalOrPerUser == trueStr && !GameJolt.bLoggedIn)
-        return err.get("noLogin");
-      return new Promise((resolve) =>
-        GameJolt.DataStoreFetch(
-          globalOrPerUser == trueStr,
-          key,
-          (pResponse) => {
-            if (pResponse.success != trueStr) {
-              err.last = pResponse.message;
-              resolve(err.get("last"));
-              return;
-            }
-            resolve(pResponse.data);
+        return err.get("noLogin")
+      return new Promise(resolve =>
+        GameJolt.DataStoreFetch(globalOrPerUser == trueStr, key, pResponse => {
+          if (pResponse.success != trueStr) {
+            err.last = pResponse.message
+            resolve(err.get("last"))
+            return
           }
-        )
-      );
+          resolve(pResponse.data)
+        }),
+      )
     }
     dataStoreUpdate({ globalOrPerUser, key, operationType, value }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.DataStoreUpdate(
           globalOrPerUser == trueStr,
           key,
           operationType,
           value,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              err.last = pResponse.message;
+              err.last = pResponse.message
             }
-            resolve();
-          }
-        )
-      );
+            resolve()
+          },
+        ),
+      )
     }
     dataStoreRemove({ globalOrPerUser, key }) {
-      return new Promise((resolve) =>
-        GameJolt.DataStoreRemove(
-          globalOrPerUser == trueStr,
-          key,
-          (pResponse) => {
-            if (pResponse.success != trueStr) {
-              err.last = pResponse.message;
-            }
-            resolve();
+      return new Promise(resolve =>
+        GameJolt.DataStoreRemove(globalOrPerUser == trueStr, key, pResponse => {
+          if (pResponse.success != trueStr) {
+            err.last = pResponse.message
           }
-        )
-      );
+          resolve()
+        }),
+      )
     }
     dataStoreGetKey({ globalOrPerUser, pattern, index }) {
       if (globalOrPerUser == trueStr && !GameJolt.bLoggedIn)
-        return err.get("noLogin");
+        return err.get("noLogin")
       GameJolt.DataStoreGetKeysEx(
         globalOrPerUser == trueStr,
         pattern,
-        (pResponse) => {
+        pResponse => {
           if (pResponse.success != trueStr) {
-            err.keys = pResponse.message;
-            data.keys = undefined;
-            return;
+            err.keys = pResponse.message
+            data.keys = undefined
+            return
           }
           if (!pResponse.keys) {
-            err.keys = err.noIndex;
-            data.keys = undefined;
-            return;
+            err.keys = err.noIndex
+            data.keys = undefined
+            return
           }
-          data.keys = pResponse.keys;
-        }
-      );
-      if (!data.keys) return err.get("keys");
-      if (!data.keys[index]) return err.get("noIndex");
-      return data.keys[index].key || err.get("noData");
+          data.keys = pResponse.keys
+        },
+      )
+      if (!data.keys) return err.get("keys")
+      if (!data.keys[index]) return err.get("noIndex")
+      return data.keys[index].key || err.get("noData")
     }
     dataStoreFetchKeys({ globalOrPerUser }) {
-      return new Promise((resolve) =>
-        GameJolt.DataStoreGetKeys(globalOrPerUser == trueStr, (pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.DataStoreGetKeys(globalOrPerUser == trueStr, pResponse => {
           if (pResponse.success != trueStr) {
-            [err.keys, err.last] = [pResponse.message, pResponse.message];
-            data.keys = undefined;
-            resolve();
-            return;
+            ;[err.keys, err.last] = [pResponse.message, pResponse.message]
+            data.keys = undefined
+            resolve()
+            return
           }
           if (!pResponse.keys) {
-            data.keys = undefined;
-            err.keys = err.noIndex;
-            resolve();
-            return;
+            data.keys = undefined
+            err.keys = err.noIndex
+            resolve()
+            return
           }
-          data.keys = pResponse.keys;
-          err.keys = undefined;
-          resolve();
-        })
-      );
+          data.keys = pResponse.keys
+          err.keys = undefined
+          resolve()
+        }),
+      )
     }
     dataStoreFetchPatternKeys({ globalOrPerUser, pattern }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.DataStoreGetKeysEx(
           globalOrPerUser == trueStr,
           pattern,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.keys, err.last] = [pResponse.message, pResponse.message];
-              data.keys = undefined;
-              resolve();
-              return;
+              ;[err.keys, err.last] = [pResponse.message, pResponse.message]
+              data.keys = undefined
+              resolve()
+              return
             }
             if (!pResponse.keys) {
-              data.keys = undefined;
-              err.keys = err.noIndex;
-              resolve();
-              return;
+              data.keys = undefined
+              err.keys = err.noIndex
+              resolve()
+              return
             }
-            data.keys = pResponse.keys;
-            err.keys = undefined;
-            resolve();
-          }
-        )
-      );
+            data.keys = pResponse.keys
+            err.keys = undefined
+            resolve()
+          },
+        ),
+      )
     }
     dataStoreReturnKeys({ index }) {
-      if (!data.keys) return err.get("keys");
-      if (!data.keys[Math.floor(index)]) return err.get("noIndex");
-      return data.keys[Math.floor(index)].key || err.get("noData");
+      if (!data.keys) return err.get("keys")
+      if (!data.keys[Math.floor(index)]) return err.get("noIndex")
+      return data.keys[Math.floor(index)].key || err.get("noData")
     }
     dataStoreReturnKeysJson() {
-      return JSON.stringify(data.keys) || err.get("keys") || "{}";
+      return JSON.stringify(data.keys) || err.get("keys") || "{}"
     }
     timeFetch({ timeType }) {
-      return new Promise((resolve) =>
-        GameJolt.TimeFetch((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.TimeFetch(pResponse => {
           if (pResponse.success != trueStr) {
-            err.last = pResponse.message;
-            resolve(err.get("last"));
+            err.last = pResponse.message
+            resolve(err.get("last"))
           }
-          resolve(pResponse[timeType]);
-        })
-      );
+          resolve(pResponse[timeType])
+        }),
+      )
     }
     timeFetchNew() {
-      return new Promise((resolve) =>
-        GameJolt.TimeFetch((pResponse) => {
+      return new Promise(resolve =>
+        GameJolt.TimeFetch(pResponse => {
           if (pResponse.success != trueStr) {
-            [err.time, err.last] = [pResponse.message, pResponse.message];
-            data.time = undefined;
-            resolve();
-            return;
+            ;[err.time, err.last] = [pResponse.message, pResponse.message]
+            data.time = undefined
+            resolve()
+            return
           }
-          data.time = pResponse;
-          data.time.success = undefined;
-          data.time.message = undefined;
-          err.time = undefined;
-          resolve();
-        })
-      );
+          data.time = pResponse
+          data.time.success = undefined
+          data.time.message = undefined
+          err.time = undefined
+          resolve()
+        }),
+      )
     }
     timeReturn({ timeType }) {
-      if (!data.time) return err.get("time");
-      return data.time[timeType] || err.get("noData");
+      if (!data.time) return err.get("time")
+      return data.time[timeType] || err.get("noData")
     }
     timeReturnJson() {
-      return JSON.stringify(data.time) || err.get("time") || "{}";
+      return JSON.stringify(data.time) || err.get("time") || "{}"
     }
     batchAdd({ namespace, parameters }) {
-      if (!data.batchRequests) data.batchRequests = [];
+      if (!data.batchRequests) data.batchRequests = []
       try {
         data.batchRequests.push({
           namespace: namespace,
           parameters: JSON.parse(parameters),
-        });
+        })
       } catch (err) {
         data.batchRequests.push({
           namespace: namespace,
           parameters: {},
-        });
+        })
       }
     }
     batchClear() {
-      data.batchRequests = undefined;
+      data.batchRequests = undefined
     }
     batchJson() {
-      return JSON.stringify(data.batchRequests) || err.get("noData") || "{}";
+      return JSON.stringify(data.batchRequests) || err.get("noData") || "{}"
     }
     batchCall({ parameter }) {
-      return new Promise((resolve) =>
+      return new Promise(resolve =>
         GameJolt.SendBatchRequest(
           data.batchRequests.map(
-            (I) =>
+            I =>
               `/${I.namespace
                 .split("/")
-                .map((i) => encodeURIComponent(i))
+                .map(i => encodeURIComponent(i))
                 .join("/")}/` +
               `?game_id=${GameJolt.iGameID}` +
-              `&${new URLSearchParams(I.parameters).toString()}`
+              `&${new URLSearchParams(I.parameters).toString()}`,
           ),
           parameter,
-          (pResponse) => {
+          pResponse => {
             if (pResponse.success != trueStr) {
-              [err.batch, err.last] = [pResponse.message, pResponse.message];
-              data.batch = undefined;
-              resolve();
-              return;
+              ;[err.batch, err.last] = [pResponse.message, pResponse.message]
+              data.batch = undefined
+              resolve()
+              return
             }
-            data.batch = pResponse.responses;
-            err.batch = undefined;
-            resolve();
-          }
-        )
-      );
+            data.batch = pResponse.responses
+            err.batch = undefined
+            resolve()
+          },
+        ),
+      )
     }
     batchReturnJson() {
-      return JSON.stringify(data.batch) || err.get("batch") || "{}";
+      return JSON.stringify(data.batch) || err.get("batch") || "{}"
     }
   }
-  Scratch.extensions.register(new GameJoltAPI());
-})(Scratch);
+  Scratch.extensions.register(new GameJoltAPI())
+})(Scratch)

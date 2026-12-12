@@ -15,7 +15,9 @@ function escapeBrackets(text) {
 }
 
 function argToCode(arg, menus) {
-  if (arg.type === "image") {return "@extImg_" + (arg.alt || "img")}
+  if (arg.type === "image") {
+    return "@extImg_" + (arg.alt || "img")
+  }
   if (arg.menu) {
     const items = menus && menus[arg.menu] && menus[arg.menu].items
     const first = items && items[0]
@@ -26,19 +28,38 @@ function argToCode(arg, menus) {
       : arg.defaultValue || ""
     return "[" + escapeBrackets(value) + " v]"
   }
-  if (arg.type === "number" || arg.type === "angle" || arg.type === "note")
-    {return "(" + (arg.defaultValue != null ? arg.defaultValue : "50") + ")"}
-  if (arg.type === "boolean") {return "<>"}
-  if (arg.type === "color") {return "[" + (arg.defaultValue || "#ff0000") + "]"}
-  return "[" + (arg.defaultValue != null ? escapeBrackets(arg.defaultValue) : "") + "]"
+  if (arg.type === "number" || arg.type === "angle" || arg.type === "note") {
+    return "(" + (arg.defaultValue != null ? arg.defaultValue : "50") + ")"
+  }
+  if (arg.type === "boolean") {
+    return "<>"
+  }
+  if (arg.type === "color") {
+    return "[" + (arg.defaultValue || "#ff0000") + "]"
+  }
+  return (
+    "[" +
+    (arg.defaultValue != null ? escapeBrackets(arg.defaultValue) : "") +
+    "]"
+  )
 }
 
 function shapeSuffix(block) {
-  if (block.blockType === "loop") {return " :: c-block"}
-  if (block.isTerminal) {return " cap"}
-  if (block.blockType === "hat") {return " :: hat"}
-  if (block.blockType === "boolean") {return " :: boolean"}
-  if (block.blockType === "reporter") {return " :: reporter"}
+  if (block.blockType === "loop") {
+    return " :: c-block"
+  }
+  if (block.isTerminal) {
+    return " cap"
+  }
+  if (block.blockType === "hat") {
+    return " :: hat"
+  }
+  if (block.blockType === "boolean") {
+    return " :: boolean"
+  }
+  if (block.blockType === "reporter") {
+    return " :: reporter"
+  }
   return " :: stack"
 }
 
@@ -58,12 +79,17 @@ function blockToCode(block, menus) {
 }
 
 test("e2e snapshot code keeps placeholders and recognizes every block", async () => {
-  const source = readFileSync(new URL("../gamejolt.js", import.meta.url), "utf8")
+  const source = readFileSync(
+    new URL("../gamejolt.js", import.meta.url),
+    "utf8",
+  )
   const result = await parseExtension(source)
   expect(result.ok).toBe(true)
 
   registerExtension(result.descriptor)
-  const blocks = result.descriptor.blocks.filter(b => b && !b.hidden && b.opcode)
+  const blocks = result.descriptor.blocks.filter(
+    b => b && !b.hidden && b.opcode,
+  )
   expect(blocks.length).toBeGreaterThan(40)
 
   for (const block of blocks) {

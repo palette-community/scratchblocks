@@ -1,6 +1,9 @@
 import { readFileSync } from "fs"
 
-const config = readFileSync(new URL("../rollup.config.js", import.meta.url), "utf8")
+const config = readFileSync(
+  new URL("../rollup.config.js", import.meta.url),
+  "utf8",
+)
 
 test("browser sandbox build patches Window.document and audioEngine", () => {
   expect(config).toContain("globalThis.document = globalThis.__sbDocument;")

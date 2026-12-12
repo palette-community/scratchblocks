@@ -54,9 +54,9 @@ test.each([undefined, "", "   "])(
       fontFamily: customFont,
     })
 
-    expect(
-      textElements(svg).every(text => !text.getAttribute("style")),
-    ).toBe(true)
+    expect(textElements(svg).every(text => !text.getAttribute("style"))).toBe(
+      true,
+    )
   },
 )
 

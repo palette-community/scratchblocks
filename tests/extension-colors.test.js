@@ -23,7 +23,9 @@ Scratch.extensions.register(new ColorExtension())
 `
 
 test("extension blocks use their own palette without adding a fake category line", async () => {
-  const result = await parseExtension(source, { url: "https://example.com/color-ext.js" })
+  const result = await parseExtension(source, {
+    url: "https://example.com/color-ext.js",
+  })
   expect(result.ok).toBe(true)
 
   registerExtension(result.descriptor)
@@ -39,7 +41,9 @@ test("extension blocks without palette fall back to neutral gray", async () => {
     .replace("colorExt", "plainExt")
     .replace(/paint/g, "wash")
     .replace(/,\s*color[123]: '#[^']+'/g, "")
-  const result = await parseExtension(plainSource, { url: "https://example.com/plain-ext.js" })
+  const result = await parseExtension(plainSource, {
+    url: "https://example.com/plain-ext.js",
+  })
   expect(result.ok).toBe(true)
 
   registerExtension(result.descriptor)

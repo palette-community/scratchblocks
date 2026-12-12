@@ -321,12 +321,18 @@ function applyExtensionMenus(language, code) {
         // {value, label} pairs, not bare labels: Input.translate needs the
         // raw option value to find the item and the localized label to show.
         language.extensionMenus[menuName] = menu.items.map(i => {
-          if (typeof i === 'string') {
-            return {value: i, label: i}
+          if (typeof i === "string") {
+            return { value: i, label: i }
           }
-          const value = String(i.value !== undefined ? i.value : (i.text !== undefined ? i.text : ''))
+          const value = String(
+            i.value !== undefined
+              ? i.value
+              : i.text !== undefined
+                ? i.text
+                : "",
+          )
           const label = (i.textI18n && i.textI18n[code]) || i.text || value
-          return {value, label}
+          return { value, label }
         })
       }
     }
@@ -903,7 +909,10 @@ function narrowByNativeDropdowns(collisions, children, languages) {
   const valueEntriesMap = new Map()
   for (const lang of languages) {
     for (const val of dropdownValues) {
-      if (lang.nativeDropdowns && Object.prototype.hasOwnProperty.call(lang.nativeDropdowns, val)) {
+      if (
+        lang.nativeDropdowns &&
+        Object.prototype.hasOwnProperty.call(lang.nativeDropdowns, val)
+      ) {
         const arr = lang.nativeDropdowns[val]
         if (arr && arr.length) {
           if (!valueEntriesMap.has(val)) {

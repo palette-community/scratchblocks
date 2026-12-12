@@ -26,7 +26,9 @@ test("existing language packs expose a nativeDropdowns lookup table", () => {
 })
 
 test("unknown dropdown values fall back without throwing", () => {
-  expect(lookup("definitely-not-a-menu-value", null, [allLanguages.en])).toBeUndefined()
+  expect(
+    lookup("definitely-not-a-menu-value", null, [allLanguages.en]),
+  ).toBeUndefined()
   const doc = parse("stop [all v]")
   expect(doc.scripts).toHaveLength(1)
 })

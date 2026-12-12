@@ -1,7 +1,7 @@
 /* eslint-disable no-var, prefer-arrow-callback, curly */
 // Browser-only helpers for the demo page: CodeMirror fallback + extension
 // loading through our scratch-sandbox bundle.
-(function () {
+;(function () {
   "use strict"
 
   if (!window.CodeMirror) {
@@ -43,12 +43,19 @@
   function toResult(result) {
     if (!result || result.ok === false) {
       var error = result && result.errors && result.errors[0]
-      var message = (error && error.message) || (error && String(error)) || "unknown error"
+      var message =
+        (error && error.message) || (error && String(error)) || "unknown error"
       var warnings = (result && result.warnings) || []
       if (warnings.length) {
-        message += " | warnings: " + warnings.map(function (warning) {
-          return typeof warning === "string" ? warning : warning.message || String(warning)
-        }).join("; ")
+        message +=
+          " | warnings: " +
+          warnings
+            .map(function (warning) {
+              return typeof warning === "string"
+                ? warning
+                : warning.message || String(warning)
+            })
+            .join("; ")
       }
       throw new Error("Extension failed to parse: " + message)
     }
@@ -59,7 +66,9 @@
       localizedNames: snapshot.nameI18n || {},
       blockCount: blockCount(snapshot),
       warnings: (result.warnings || []).map(function (warning) {
-        return typeof warning === "string" ? warning : warning.message || String(warning)
+        return typeof warning === "string"
+          ? warning
+          : warning.message || String(warning)
       }),
     }
   }
@@ -68,7 +77,10 @@
     MAX_SOURCE_BYTES: 5 * 1024 * 1024,
 
     loadSource: function (source, _scratchblocks, options) {
-      if (!window.scratchSandbox || typeof window.scratchSandbox.loadExtension !== "function") {
+      if (
+        !window.scratchSandbox ||
+        typeof window.scratchSandbox.loadExtension !== "function"
+      ) {
         return Promise.reject(new Error("scratch-sandbox bundle is not loaded"))
       }
       var baseOptions = {
@@ -84,7 +96,11 @@
         // Some valid TurboWarp extensions only register when a document or the
         // unsandboxed flag is available. Retry once with both enabled before
         // giving up, and keep the original error if that also fails.
-        if (!/did not call Scratch\.extensions\.register/.test(String(error && error.message))) {
+        if (
+          !/did not call Scratch\.extensions\.register/.test(
+            String(error && error.message),
+          )
+        ) {
           throw error
         }
         return parse({ allowDocument: true, unsandboxed: true })
@@ -94,14 +110,19 @@
     loadURL: function (url, _scratchblocks, options) {
       return fetch(url)
         .then(function (response) {
-          if (!response.ok) throw new Error("HTTP " + response.status + " while loading " + url)
+          if (!response.ok)
+            throw new Error("HTTP " + response.status + " while loading " + url)
           return response.text()
         })
         .then(function (source) {
-          return window.scratchblocksExtensionLoader.loadSource(source, _scratchblocks, {
-            url: url,
-            allowDynamicCode: options && options.allowDynamicCode,
-          })
+          return window.scratchblocksExtensionLoader.loadSource(
+            source,
+            _scratchblocks,
+            {
+              url: url,
+              allowDynamicCode: options && options.allowDynamicCode,
+            },
+          )
         })
     },
   }
